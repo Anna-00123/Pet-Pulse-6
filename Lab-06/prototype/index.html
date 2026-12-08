@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetPulse · Hi-Fi прототип v1.4.0 (Material Design 3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   PetPulse · Practical 05 · Hi-Fi prototype
+   Дизайн-токени Material Design 3 (схема з seed-кольору Teal #006A6A)
+   Сітка з роботи №4: кадр 1440×896, бічна панель 240, поля 32,
+   12 колонок × 80 px, gutter 16 → робоча ширина 1136 px, крок 8 px.
+   ===================================================================== */
+:root{
+  /* --- Color roles (MD3) --- */
+  --primary:#006A6A; --on-primary:#FFFFFF;
+  --primary-container:#9CF1F0; --on-primary-container:#002020;
+  --secondary:#4A6363; --on-secondary:#FFFFFF;
+  --secondary-container:#CCE8E7; --on-secondary-container:#051F1F;
+  --tertiary:#4B607C; --tertiary-container:#D3E4FF; --on-tertiary-container:#041C35;
+  --error:#BA1A1A; --on-error:#FFFFFF;
+  --error-container:#FFDAD6; --on-error-container:#410002;
+  --surface:#F4FBFA; --on-surface:#161D1D; --on-surface-variant:#3F4948;
+  --surface-container-lowest:#FFFFFF; --surface-container-low:#EEF5F4;
+  --surface-container:#E9EFEE; --surface-container-high:#E3E9E8;
+  --surface-container-highest:#DDE4E3;
+  --outline:#6F7979; --outline-variant:#BEC9C8;
+  --inverse-surface:#2B3231; --inverse-on-surface:#ECF2F1; --inverse-primary:#4CDADA;
+  /* --- State layers (MD3) --- */
+  --sl-hover:.08; --sl-focus:.10; --sl-pressed:.10;
+  /* --- Shape (corner) --- */
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:28px; --r-full:999px;
+  /* --- Elevation --- */
+  --e1:0 1px 2px rgba(0,0,0,.30),0 1px 3px 1px rgba(0,0,0,.15);
+  --e2:0 1px 2px rgba(0,0,0,.30),0 2px 6px 2px rgba(0,0,0,.15);
+  --e3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.30);
+  /* --- Spacing (8pt) з роботи №4 --- */
+  --s-05:4px; --s-1:8px; --s-2:16px; --s-3:24px; --s-4:32px; --s-5:40px; --s-6:48px; --s-8:64px;
+  --font:"Roboto","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:var(--font);background:#C9D2D1;color:var(--on-surface);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i18{width:18px;height:18px;fill:currentColor;flex:none}
+
+/* --- Typescale (MD3) --- */
+.headline-small{font-size:24px;line-height:32px;font-weight:400}
+.title-large{font-size:22px;line-height:28px;font-weight:400}
+.title-medium{font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px}
+.title-small{font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
+.body-large{font-size:16px;line-height:24px;letter-spacing:.5px}
+.body-medium{font-size:14px;line-height:20px;letter-spacing:.25px}
+.body-small{font-size:12px;line-height:16px;letter-spacing:.4px}
+.label-large{font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
+.label-medium{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px}
+.muted{color:var(--on-surface-variant)}
+
+/* --- Dev toolbar (не входить у кадр) --- */
+#devbar{position:sticky;top:0;z-index:50;display:flex;gap:16px;align-items:center;padding:8px 16px;background:#1E2626;color:#E3E9E8;font-size:13px}
+#devbar select,#devbar button{background:#2B3231;color:#E3E9E8;border:1px solid #6F7979;border-radius:4px;padding:4px 8px;cursor:pointer}
+#devbar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#devbar .sp{flex:1}
+body.nodev #devbar{display:none}
+#stage{padding:24px;display:flex;justify-content:center}
+body.nodev #stage{padding:0}
+#scaler{transform-origin:top left}
+
+/* --- Frame --- */
+.frame{width:1440px;height:896px;position:relative;display:flex;background:var(--surface);overflow:hidden;box-shadow:var(--e3)}
+body.nodev .frame{box-shadow:none}
+
+/* --- State layer mixin: .sl --- */
+.sl{position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sl::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .12s;pointer-events:none;border-radius:inherit}
+.sl:hover::before,.sl.is-hover::before{opacity:var(--sl-hover)}
+.sl:focus-visible::before,.sl.is-focus::before{opacity:var(--sl-focus)}
+.sl:active::before,.sl.is-pressed::before{opacity:var(--sl-pressed)}
+:focus-visible,.is-focus{outline:3px solid var(--secondary);outline-offset:2px}
+.sl:disabled,.sl[aria-disabled="true"]{cursor:not-allowed}
+.sl:disabled::before,.sl[aria-disabled="true"]::before{opacity:0!important}
+
+/* --- Buttons (MD3: висота 40, кут full) --- */
+.btn{height:40px;border-radius:var(--r-full);padding:0 24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;white-space:nowrap}
+.btn.filled{background:var(--primary);color:var(--on-primary)}
+.btn.filled:hover,.btn.filled.is-hover{box-shadow:var(--e1)}
+.btn.filled:active,.btn.filled.is-pressed{box-shadow:none}
+.btn.tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn.outlined{border:1px solid var(--outline);color:var(--primary)}
+.btn.outlined.danger{color:var(--error)}
+.btn.text{color:var(--primary);padding:0 12px}
+.btn.w2{width:176px}
+.btn:disabled{background:rgba(22,29,29,.12);color:rgba(22,29,29,.38);box-shadow:none}
+.btn.outlined:disabled{background:none;border-color:rgba(22,29,29,.12)}
+.btn.text:disabled{background:none}
+.icon-btn{width:40px;height:40px;border-radius:var(--r-full);border:0;background:none;display:inline-flex;align-items:center;justify-content:center;color:var(--on-surface-variant)}
+.icon-btn:disabled{color:rgba(22,29,29,.38)}
+
+/* --- Navigation drawer (ширина 240 — з роботи №4) --- */
+.drawer{width:240px;flex:none;background:var(--surface-container-low);padding:16px;display:flex;flex-direction:column;gap:0}
+.brand{display:flex;align-items:center;gap:12px;height:56px;padding:0 8px;margin-bottom:8px}
+.brand .logo{width:40px;height:40px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center}
+.nav-item{height:56px;width:100%;border:0;background:none;border-radius:var(--r-full);display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--on-surface-variant);text-align:left}
+.nav-item.active{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700}
+.nav-item .badge{margin-left:auto}
+.drawer .spacer{flex:1}
+.drawer hr{border:0;border-top:1px solid var(--outline-variant);margin:8px 16px}
+.drawer .ver{padding:8px 16px 0}
+
+/* --- Main / screens --- */
+.main{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;overflow:auto;display:none}
+.screen.active{display:block}
+.appbar{height:64px;display:flex;align-items:center;gap:16px;padding:0 32px}
+.appbar h1{flex:1}
+.content{padding:8px 32px 32px}
+.row12{display:grid;grid-template-columns:repeat(12,80px);column-gap:16px}
+.sec-head{display:flex;align-items:center;height:40px;margin:24px 0 8px}
+.sec-head .grow{flex:1}
+
+/* --- Pet chips / chips --- */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;border-radius:var(--r-sm);border:1px solid var(--outline);background:none;padding:0 16px;display:inline-flex;align-items:center;gap:8px;color:var(--on-surface-variant)}
+.chip.selected{background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);padding-left:8px}
+.chip:disabled{border-color:rgba(22,29,29,.12);color:rgba(22,29,29,.38)}
+.chip.assist{color:var(--on-surface)}
+.chip.fast{height:40px} /* Фіттс: ціль швидкого запису збільшено 32 → 40 px */
+.chip.assist svg{color:var(--primary)}
+
+/* --- Cards --- */
+.card{border-radius:var(--r-md);background:var(--surface-container-highest);padding:16px}
+.card.outlined{background:var(--surface-container-lowest);border:1px solid var(--outline-variant)}
+.card.elevated{background:var(--surface-container-low);box-shadow:var(--e1)}
+.stat{grid-column:span 4;height:96px;display:flex;align-items:center;gap:16px}
+.stat .ic{width:48px;height:48px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;flex:none}
+.stat .ic.p{background:var(--primary-container);color:var(--on-primary-container)}
+.stat .ic.t{background:var(--tertiary-container);color:var(--on-tertiary-container)}
+.stat .ic.s{background:var(--secondary-container);color:var(--on-secondary-container)}
+
+/* --- Outlined text field (MD3: висота 56) --- */
+.tf{position:relative;display:block}
+.tf .box{position:relative;height:56px;border:1px solid var(--outline);border-radius:var(--r-xs);display:flex;align-items:center;background:var(--surface)}
+.tf .box:hover,.tf.is-hover .box{border-color:var(--on-surface)}
+.tf .lbl{position:absolute;top:-9px;left:12px;padding:0 4px;background:var(--surface);color:var(--on-surface-variant);font-size:12px;line-height:16px;letter-spacing:.4px;pointer-events:none}
+.tf input,.tf select,.tf textarea{border:0;outline:0;background:none;width:100%;height:100%;padding:0 16px;font-size:16px;letter-spacing:.5px;color:var(--on-surface)}
+.tf select{appearance:none;cursor:pointer;padding-right:40px}
+.tf .trail{position:absolute;right:12px;color:var(--on-surface-variant);pointer-events:none;display:flex}
+.tf textarea{padding:16px;resize:none}
+.tf .box:focus-within,.tf.is-focus .box{border:2px solid var(--primary)}
+.tf .box:focus-within .lbl,.tf.is-focus .lbl{color:var(--primary);left:11px;top:-10px}
+.tf.is-focus{outline:0}
+.tf.error .box{border:2px solid var(--error)}
+.tf.error .lbl,.tf.error .sup{color:var(--error)}
+.tf .sup{display:flex;gap:4px;align-items:center;margin:4px 16px 0;min-height:16px;color:var(--on-surface-variant)}
+.tf.disabled .box{border-color:rgba(22,29,29,.12)}
+.tf.disabled .lbl,.tf.disabled input{color:rgba(22,29,29,.38)}
+.tf.disabled input{cursor:not-allowed}
+
+/* --- Autocomplete menu (MD3 menu) --- */
+.menu{position:absolute;left:0;right:0;top:60px;z-index:10;background:var(--surface-container);border-radius:var(--r-xs);box-shadow:var(--e2);padding:8px 0;display:none}
+.menu.open{display:block}
+.menu-item{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;cursor:pointer;position:relative}
+.menu-item::before{content:"";position:absolute;inset:0;background:var(--on-surface);opacity:0}
+.menu-item:hover::before{opacity:.08}
+.menu-item.hl::before{opacity:.10}
+.menu-item .meta{margin-left:auto}
+.menu-item mark{background:none;color:var(--primary);font-weight:700}
+
+/* --- Checkbox (MD3: 18 px, ціль 40×40) --- */
+.cb{appearance:none;width:40px;height:40px;border-radius:var(--r-full);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--on-surface)}
+.cb::after{content:"";width:18px;height:18px;border:2px solid var(--on-surface-variant);border-radius:2px;box-sizing:border-box;position:relative;z-index:1}
+.cb:checked::after{background:var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--primary)}
+.cb:disabled::after{border-color:rgba(22,29,29,.38)}
+
+/* --- Medication list --- */
+.list{border-radius:var(--r-md);background:var(--surface-container-lowest);border:1px solid var(--outline-variant);overflow:hidden}
+.li{height:64px;display:grid;grid-template-columns:40px 1fr 176px 176px 176px;align-items:center;column-gap:16px;padding:0 16px 0 8px;border-top:1px solid var(--outline-variant)}
+.li:first-child{border-top:0}
+.li.sel{background:rgba(0,106,106,.08)}
+.status{height:32px;border-radius:var(--r-sm);padding:0 12px 0 8px;display:inline-flex;align-items:center;gap:8px;border:0;justify-self:start}
+.status.given{background:var(--primary-container);color:var(--on-primary-container)}
+.status.wait{background:none;border:1px solid var(--outline);color:var(--on-surface)}
+
+/* --- Stepper (3 кроки, по 4 колонки) --- */
+.stepper{display:grid;grid-template-columns:repeat(3,368px);column-gap:16px;margin-bottom:24px}
+.step .bar{height:4px;border-radius:2px;background:var(--surface-container-highest);margin-top:8px}
+.step.done .bar,.step.cur .bar{background:var(--primary)}
+.step.cur .label-medium{color:var(--primary)}
+
+/* --- Clinic list --- */
+.clinic{height:72px;display:grid;grid-template-columns:40px 1fr 176px 176px 40px;column-gap:16px;align-items:center;padding:0 8px 0 16px;border-top:1px solid var(--outline-variant)}
+.clinic:first-child{border-top:0}
+.avatar{width:40px;height:40px;border-radius:var(--r-full);background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center}
+.rating{display:flex;align-items:center;gap:4px}
+.rating svg{color:#8B5000}
+
+/* --- Time slots (80×40, 8 у ряду = 8 колонок) --- */
+.slots{display:grid;grid-template-columns:repeat(8,80px);gap:16px}
+.slot{width:80px;height:40px;border-radius:var(--r-sm);border:1px solid var(--outline);background:none;color:var(--on-surface)}
+.slot.selected{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.slot:disabled,.slot.taken{border-color:rgba(22,29,29,.12);color:rgba(22,29,29,.38);background:rgba(22,29,29,.04);text-decoration:line-through;cursor:not-allowed}
+.slot.err{border:2px solid var(--error);background:var(--error-container);color:var(--on-error-container);text-decoration:line-through}
+.legend{display:flex;gap:24px;margin-top:16px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:24px;height:16px;border-radius:4px;border:1px solid var(--outline);display:inline-block}
+.err-text{color:var(--error);display:flex;gap:8px;align-items:center;margin-top:16px;min-height:20px}
+
+.summary dt{color:var(--on-surface-variant)}
+.summary div{display:flex;justify-content:space-between;height:40px;align-items:center;border-top:1px solid var(--outline-variant)}
+.summary div:first-child{border-top:0}
+.footer-actions{display:flex;justify-content:space-between;align-items:center;margin-top:32px}
+
+/* --- Radio --- */
+.radios{display:flex;gap:8px;height:56px;align-items:center}
+.radio{display:flex;align-items:center;gap:4px;padding-right:16px;border-radius:var(--r-full);cursor:pointer}
+.radio input{appearance:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.radio input::after{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--on-surface-variant);box-sizing:border-box}
+.radio input:checked::after{border-color:var(--primary);background:radial-gradient(var(--primary) 0 4px,transparent 5px)}
+.radio input:hover{background:rgba(22,29,29,.08)}
+
+/* --- Dialog & snackbar --- */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);display:none;align-items:center;justify-content:center;z-index:40}
+.scrim.open{display:flex}
+.dialog{width:400px;border-radius:var(--r-xl);background:var(--surface-container-high);box-shadow:var(--e3);padding:24px;text-align:left}
+.dialog .d-ic{display:flex;justify-content:center;color:var(--error);margin-bottom:16px}
+.dialog h2{text-align:center;margin-bottom:16px}
+.dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.snackbar{position:absolute;left:272px;bottom:24px;min-width:344px;height:48px;border-radius:var(--r-xs);background:var(--inverse-surface);color:var(--inverse-on-surface);box-shadow:var(--e3);display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;z-index:45;transform:translateY(96px);transition:transform .2s}
+.snackbar.show{transform:none}
+.snackbar .grow{flex:1}
+.snackbar .btn.text{color:var(--inverse-primary)}
+
+/* --- Grid overlay (з роботи №4) --- */
+#grid{position:absolute;left:272px;top:0;width:1136px;height:896px;display:none;grid-template-columns:repeat(12,80px);column-gap:16px;pointer-events:none;z-index:60}
+#grid i{background:rgba(255,0,80,.08);border-left:1px solid rgba(255,0,80,.25);border-right:1px solid rgba(255,0,80,.25)}
+body.grid #grid{display:grid}
+
+/* --- States matrix page --- */
+.matrix{display:grid;grid-template-columns:160px repeat(6,147px);column-gap:16px;align-items:center}
+.matrix > div{min-height:72px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--outline-variant)}
+.matrix > .h{min-height:48px;border-top:0;flex-direction:column;text-align:center}
+.matrix > .rl{justify-content:flex-start}
+.na{color:var(--outline)}
+.tokens{display:grid;grid-template-columns:repeat(6,176px);gap:16px}
+.sw{border-radius:var(--r-md);height:72px;padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--outline-variant)}
+.elev{height:72px;border-radius:var(--r-md);background:var(--surface-container-low);display:flex;align-items:center;justify-content:center}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:600px;gap:16px;text-align:center}
+.done-card{width:560px;margin:24px auto 0;text-align:center;padding:32px}
+.done-card .big{width:72px;height:72px;margin:0 auto 16px;border-radius:50%;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center}
+.done-card .big svg{width:40px;height:40px}
+.done-card .summary{text-align:left;margin:24px 0}
+body.dark{
+  --primary:#4CDADA; --on-primary:#003737;
+  --primary-container:#004F4F; --on-primary-container:#6FF7F6;
+  --secondary:#B0CCCB; --on-secondary:#1B3534;
+  --secondary-container:#324B4B; --on-secondary-container:#CCE8E7;
+  --tertiary:#B3C8E8; --tertiary-container:#334863; --on-tertiary-container:#D3E4FF;
+  --error:#FFB4AB; --on-error:#690005;
+  --error-container:#93000A; --on-error-container:#FFDAD6;
+  --surface:#0E1514; --on-surface:#DDE4E3; --on-surface-variant:#BEC9C8;
+  --surface-container-lowest:#090F0F; --surface-container-low:#161D1D;
+  --surface-container:#1A2121; --surface-container-high:#252B2B;
+  --surface-container-highest:#2F3636;
+  --outline:#889392; --outline-variant:#3F4948;
+  --inverse-surface:#DDE4E3; --inverse-on-surface:#2B3231; --inverse-primary:#006A6A;
+  background:#3A4242;
+}
+body.dark .btn:disabled,body.dark .slot.taken{background:rgba(221,228,227,.12);color:rgba(221,228,227,.38);border-color:rgba(221,228,227,.12)}
+body.dark .btn.outlined:disabled,body.dark .btn.text:disabled{background:none}
+body.dark .chip:disabled,body.dark .icon-btn:disabled,body.dark .tf.disabled .lbl,body.dark .tf.disabled input{color:rgba(221,228,227,.38);border-color:rgba(221,228,227,.12)}
+body.dark .tf.disabled .box{border-color:rgba(221,228,227,.12)}
+body.dark .cb:disabled::after{border-color:rgba(221,228,227,.38)}
+body.dark .rating svg{color:#FFB95C}
+body.dark .li.sel{background:rgba(76,218,218,.12)}
+body.dark{color-scheme:dark}
+.tf select option{background:var(--surface-container-high);color:var(--on-surface)}
+.doc-grid{display:grid;grid-template-columns:repeat(2,560px);gap:16px}
+.doc-card{display:flex;flex-direction:column;gap:12px}
+.doc-head{display:flex;align-items:center;gap:12px}
+.doc-head .avatar{border-radius:var(--r-md)}
+.doc-scan{height:96px;border-radius:var(--r-sm);border:1px dashed var(--outline);display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);background:var(--surface-container)}
+.doc-foot{display:flex;align-items:center;gap:8px}
+.doc-foot .grow{flex:1}
+.pill{height:32px;border-radius:var(--r-sm);padding:0 12px;display:inline-flex;align-items:center;gap:8px}
+.pill.ok{background:var(--primary-container);color:var(--on-primary-container)}
+.pill.bad{background:var(--error-container);color:var(--on-error-container)}
+.pill.neutral{background:var(--surface-container-high);color:var(--on-surface-variant)}
+.metric{grid-column:span 4;display:flex;flex-direction:column;gap:12px}
+.metric .val{display:flex;align-items:center;gap:12px}
+.metric .tf{flex:1}
+.chart{width:100%;height:160px;display:block}
+.hist{display:grid;grid-template-columns:64px 96px 80px 96px 1fr;align-items:center;column-gap:16px;height:48px;padding:0 16px;border-top:1px solid var(--outline-variant)}
+.hist.head{border-top:0;color:var(--on-surface-variant)}
+.rem{height:72px;display:grid;grid-template-columns:40px 1fr 176px 52px 40px;column-gap:16px;align-items:center;padding:0 16px;border-top:1px solid var(--outline-variant)}
+.rem:first-child{border-top:0}
+.switch{appearance:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--surface-container-highest);position:relative;cursor:pointer;transition:background .15s}
+.switch::after{content:"";position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:50%;background:var(--outline);transition:all .15s}
+.switch:checked{background:var(--primary);border-color:var(--primary)}
+.switch:checked::after{left:22px;top:2px;width:24px;height:24px;background:var(--on-primary)}
+.about{width:752px;margin:24px auto 0;padding:32px;display:flex;flex-direction:column;gap:16px}
+.about ul{margin-left:20px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+
+<!-- Іконки (Material Symbols, інлайн SVG — працює без інтернету) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><path d="M4.22 11.29l7.07-7.07a5 5 0 0 1 7.07 7.07l-7.07 7.07a5 5 0 0 1-7.07-7.07zm1.41 1.42a3 3 0 0 0 4.24 4.24l3.54-3.54-4.24-4.24-3.54 3.54z"/></symbol>
+  <symbol id="i-event" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+  <symbol id="i-place" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="4.5" cy="9.5" r="2.5"/><circle cx="9" cy="5.5" r="2.5"/><circle cx="15" cy="5.5" r="2.5"/><circle cx="19.5" cy="9.5" r="2.5"/><path d="M17.34 14.86c-.87-1.02-1.6-1.89-2.48-2.91-.46-.54-1.05-1.08-1.75-1.32-.11-.04-.22-.07-.33-.09-.25-.04-.52-.04-.78-.04s-.53 0-.79.05c-.11.02-.22.05-.33.09-.7.24-1.28.78-1.75 1.32-.87 1.02-1.6 1.89-2.48 2.91-1.31 1.31-2.92 2.76-2.62 4.79.29 1.02 1.02 2.03 2.33 2.32.73.15 3.06-.44 5.54-.44h.18c2.48 0 4.81.58 5.54.44 1.31-.29 2.04-1.31 2.33-2.32.31-2.04-1.3-3.49-2.61-4.8z"/></symbol>
+</svg>
+
+<div id="devbar">
+  <b>PetPulse · Hi-Fi прототип v1.4.0</b>
+  <select id="screenSel" aria-label="Екран">
+    <option value="home">D1 · Графік та запис ліків</option>
+    <option value="catalog">D2 · Каталог клінік (крок 1)</option>
+    <option value="slots">D3 · Картка клініки та час (крок 2)</option>
+    <option value="form">D4 · Дані тварини (крок 3)</option>
+    <option value="done">D5 · Підтвердження запису</option>
+    <option value="docs">D6 · Документи</option>
+    <option value="remind">D7 · Нагадування</option>
+    <option value="health">D8 · Здоровʼя та пульс</option>
+    <option value="about">D9 · Про застосунок</option>
+    <option value="states">S0 · Матриця станів і токени MD3</option>
+  </select>
+  <label><input type="checkbox" id="gridToggle"> Сітка 12 колонок</label>
+  <label><input type="checkbox" id="darkToggle"> Темна тема</label>
+  <button id="resetBtn" type="button">Скинути дані</button>
+  <span class="sp"></span>
+  <span>H — сховати панель (для знімків екрана)</span>
+</div>
+
+<div id="stage"><div id="scaler">
+<div class="frame" id="frame">
+
+  <!-- ============ Navigation drawer ============ -->
+  <aside class="drawer" aria-label="Навігація">
+    <div class="brand"><div class="logo"><svg class="i"><use href="#i-paw"/></svg></div><span class="title-large">PetPulse</span></div>
+    <button class="nav-item sl label-large" data-go="home" data-group="home"><svg class="i"><use href="#i-pill"/></svg>Графік ліків</button>
+    <button class="nav-item sl label-large" data-go="catalog" data-group="book" id="navBook"><svg class="i"><use href="#i-event"/></svg>Запис до лікаря</button>
+    <button class="nav-item sl label-large" data-go="docs" data-group="docs"><svg class="i"><use href="#i-doc"/></svg>Документи</button>
+    <button class="nav-item sl label-large" data-go="remind" data-group="remind"><svg class="i"><use href="#i-bell"/></svg>Нагадування<span class="badge label-medium muted">3</span></button>
+    <button class="nav-item sl label-large" data-go="health" data-group="health"><svg class="i"><use href="#i-heart"/></svg>Здоров'я та пульс</button>
+    <div class="spacer"></div>
+    <hr>
+    <button class="nav-item sl label-large" data-go="about" data-group="about"><svg class="i"><use href="#i-info"/></svg>Про застосунок</button>
+    <button class="nav-item sl label-large" id="exitBtn" style="color:var(--error)"><svg class="i"><use href="#i-logout"/></svg>Вихід</button>
+    <div class="ver body-small muted">v1.4.0 · Hi-Fi · 2026</div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ============ D1 · Головний екран ============ -->
+    <section class="screen" id="s-home" data-group="home">
+      <header class="appbar">
+        <h1 class="headline-small">Графік та запис ліків</h1>
+        <button class="icon-btn sl" aria-label="Сповіщення" title="Сповіщення"><svg class="i"><use href="#i-bell"/></svg></button>
+      </header>
+      <div class="content">
+        <div class="chips" role="radiogroup" aria-label="Тварина">
+          <button class="chip sl selected label-large" aria-pressed="true"><svg class="i18"><use href="#i-check"/></svg>Бублик · корги</button>
+          <button class="chip sl label-large" aria-pressed="false">Сніжка · кішка</button>
+          <button class="chip sl label-large"><svg class="i18"><use href="#i-add"/></svg>Додати тварину</button>
+        </div>
+
+        <div class="row12" style="margin-top:24px">
+          <div class="card stat"><div class="ic p"><svg class="i"><use href="#i-pill"/></svg></div><div><div class="body-medium muted">Прийоми сьогодні</div><div class="title-large" id="statGiven">2 з 5 видано</div></div></div>
+          <div class="card stat"><div class="ic s"><svg class="i"><use href="#i-bell"/></svg></div><div><div class="body-medium muted">Активні нагадування</div><div class="title-large">3 · наступне о 12:00</div></div></div>
+          <div class="card stat"><div class="ic t"><svg class="i"><use href="#i-event"/></svg></div><div><div class="body-medium muted">Наступний візит</div><div class="title-large" id="statVisit">Не заплановано</div></div></div>
+        </div>
+
+        <div class="sec-head"><h2 class="title-medium grow">Додати лік</h2><span class="body-small muted">Enter — обрати підказку, ще раз Enter — додати</span></div>
+        <form class="row12" id="addForm" autocomplete="off" novalidate>
+          <div class="tf" id="tfName" style="grid-column:span 6">
+            <div class="box"><span class="lbl">Назва препарату *</span><input id="medName" placeholder="Почніть вводити, напр. «оме»" aria-autocomplete="list" aria-controls="acMenu"></div>
+            <div class="menu" id="acMenu" role="listbox"></div>
+            <div class="sup body-small" id="nameSup">Підказки з каталогу підставлять дозу й період</div>
+          </div>
+          <label class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Доза</span><input id="medDose" placeholder="1 таблетка"></div></label>
+          <label class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Період</span>
+            <select id="medPeriod"><option>Сьогодні</option><option>Щодня</option><option>Двічі на день</option><option>Раз на тиждень</option><option>Раз на місяць</option><option>Раз на 3 місяці</option></select>
+            <span class="trail"><svg class="i"><use href="#i-drop"/></svg></span></div></label>
+          <div style="grid-column:span 2;height:56px;display:flex;align-items:center">
+            <button type="submit" class="btn filled sl w2 label-large" id="addBtn"><svg class="i18"><use href="#i-add"/></svg>Додати</button>
+          </div>
+        </form>
+
+        <div class="sec-head" style="margin-top:8px">
+          <h2 class="title-medium grow">Список ліків · <span id="medCount">5</span> записів</h2>
+          <button class="btn outlined danger sl label-large" id="delBtn" hidden><svg class="i18"><use href="#i-delete"/></svg><span>Видалити обране (<span id="selCount">0</span>)</span></button>
+          <button class="btn text sl label-large" id="sortBtn">Сортувати за часом</button>
+        </div>
+        <div class="list" id="medList" role="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ D2 · Каталог клінік ============ -->
+    <section class="screen" id="s-catalog" data-group="book">
+      <header class="appbar"><h1 class="headline-small">Запис до ветеринара</h1></header>
+      <div class="content">
+        <div class="stepper" data-step="1"></div>
+        <div class="row12" style="align-items:center">
+          <label class="tf" style="grid-column:span 6"><div class="box"><svg class="i" style="margin-left:12px;color:var(--on-surface-variant)"><use href="#i-search"/></svg><span class="lbl" style="left:12px">Пошук клініки або адреси</span><input id="clinicSearch" style="padding-left:12px" placeholder="Назва, вулиця"></div></label>
+          <div class="chips" style="grid-column:span 6;justify-content:flex-end" id="sortChips">
+            <button class="chip sl selected label-large" data-sort="dist"><svg class="i18"><use href="#i-check"/></svg>Найближчі</button>
+            <button class="chip sl label-large" data-sort="rating">Рейтинг</button>
+            <button class="chip sl label-large" data-sort="reviews">Відгуки</button>
+          </div>
+        </div>
+        <div class="sec-head"><span class="body-medium muted grow">Оберіть клініку або одразу натисніть найближчий вільний час</span><span class="body-small muted" id="clinicCount"></span></div>
+        <div class="list" id="clinicList"></div>
+        <div class="footer-actions" style="margin-top:24px"><button class="btn outlined sl label-large" data-go="home"><svg class="i18"><use href="#i-back"/></svg>На головну</button></div>
+      </div>
+    </section>
+
+    <!-- ============ D3 · Картка клініки та вибір часу ============ -->
+    <section class="screen" id="s-slots" data-group="book">
+      <header class="appbar"><button class="icon-btn sl" data-go="catalog" aria-label="Назад"><svg class="i"><use href="#i-back"/></svg></button><h1 class="headline-small">Запис до ветеринара</h1></header>
+      <div class="content">
+        <div class="stepper" data-step="2"></div>
+        <div class="row12">
+          <div style="grid-column:span 8">
+            <div class="card outlined" style="display:flex;gap:16px;align-items:center">
+              <div class="avatar" style="width:72px;height:72px;border-radius:var(--r-md)"><svg class="i" style="width:40px;height:40px"><use href="#i-paw"/></svg></div>
+              <div style="flex:1"><div class="title-large" id="cName"></div><div class="body-medium muted" id="cAddr"></div>
+                <div class="chips" style="margin-top:8px" id="cChips"></div></div>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:32px;align-items:flex-end">
+              <label class="tf" style="width:272px"><div class="box"><span class="lbl">Дата прийому</span><select id="dateSel"><option>середа, 03.12</option><option>четвер, 04.12</option><option>пʼятниця, 05.12</option></select><span class="trail"><svg class="i"><use href="#i-drop"/></svg></span></div></label>
+              <span class="body-medium muted" style="height:56px;display:flex;align-items:center">Зараз 10:40 · вільні слоти виділено рамкою</span>
+            </div>
+            <h3 class="title-small" style="margin:24px 0 8px">Час прийому</h3>
+            <div class="slots" id="slotGrid" role="listbox" aria-label="Час прийому"></div>
+            <div class="err-text body-medium" id="slotErr" aria-live="polite"></div>
+            <div class="legend body-small muted"><span><i></i>Вільно</span><span><i style="background:var(--primary);border-color:var(--primary)"></i>Обрано</span><span><i style="background:rgba(22,29,29,.04);border-color:rgba(22,29,29,.12)"></i><s>Зайнято</s></span></div>
+          </div>
+          <div style="grid-column:span 4">
+            <div class="card" style="background:var(--surface-container)">
+              <h3 class="title-medium" style="margin-bottom:8px">Ваш запис</h3>
+              <dl class="summary body-medium" id="sum3"></dl>
+            </div>
+          </div>
+        </div>
+        <div class="footer-actions"><button class="btn outlined sl label-large" data-go="catalog"><svg class="i18"><use href="#i-back"/></svg>Назад</button>
+          <button class="btn filled sl w2 label-large" id="nextBtn" disabled>Далі<svg class="i18"><use href="#i-chevron"/></svg></button></div>
+      </div>
+    </section>
+
+    <!-- ============ D4 · Дані тварини ============ -->
+    <section class="screen" id="s-form" data-group="book">
+      <header class="appbar"><button class="icon-btn sl" data-go="slots" aria-label="Назад"><svg class="i"><use href="#i-back"/></svg></button><h1 class="headline-small">Запис до ветеринара</h1></header>
+      <div class="content">
+        <div class="stepper" data-step="3"></div>
+        <div class="card" style="background:var(--surface-container);display:flex;align-items:center;gap:16px;height:72px">
+          <div class="avatar"><svg class="i"><use href="#i-clock"/></svg></div>
+          <div class="title-medium" style="flex:1" id="formHead"></div>
+          <button class="btn text sl label-large" data-go="slots">Змінити</button>
+        </div>
+        <form class="row12" id="petForm" style="margin-top:32px;row-gap:8px" novalidate>
+          <div style="grid-column:span 6">
+            <div class="label-large muted" style="margin-bottom:8px">Тварина з профілю</div>
+            <div class="chips" id="petChips">
+              <button type="button" class="chip sl selected label-large" data-pet="bublyk"><svg class="i18"><use href="#i-check"/></svg>Бублик · корги</button>
+              <button type="button" class="chip sl label-large" data-pet="snizhka">Сніжка · кішка</button>
+              <button type="button" class="chip sl label-large" data-pet="new">Інша тварина</button>
+            </div>
+            <div class="tf" id="tfPet" style="margin-top:32px"><div class="box"><span class="lbl">Кличка *</span><input id="petName"></div><div class="sup body-small"></div></div>
+            <div class="label-medium muted" style="margin-top:8px">Вид *</div>
+            <div class="radios" id="kindRadios">
+              <label class="radio body-large"><input type="radio" name="kind" value="dog">Собака</label>
+              <label class="radio body-large"><input type="radio" name="kind" value="cat">Кіт</label>
+              <label class="radio body-large"><input type="radio" name="kind" value="other">Інше</label>
+            </div>
+            <div class="row12" style="grid-template-columns:repeat(6,80px);margin-top:16px">
+              <div class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Вік, років</span><input id="petAge" inputmode="numeric"></div><div class="sup body-small"></div></div>
+              <div class="tf" id="tfPhone" style="grid-column:span 4"><div class="box"><span class="lbl">Телефон власника *</span><input id="petPhone" inputmode="tel"></div><div class="sup body-small">Формат +380 XX XXX XX XX</div></div>
+            </div>
+          </div>
+          <div style="grid-column:span 6">
+            <div class="tf"><div class="box" style="height:296px;align-items:stretch"><span class="lbl">Скарга або причина візиту (необовʼязково)</span><textarea id="petNote" maxlength="300" placeholder="Напр.: плановий огляд, щеплення"></textarea></div><div class="sup body-small" style="justify-content:flex-end" id="noteCnt">0 / 300</div></div>
+          </div>
+        </form>
+        <div class="footer-actions" style="margin-top:16px"><span class="body-small muted">* — обовʼязкові поля</span>
+          <div style="display:flex;gap:8px"><button class="btn text sl label-large" id="cancelBook">Скасувати</button>
+          <button class="btn filled sl w2 label-large" id="submitBook">Записатися</button></div></div>
+      </div>
+    </section>
+
+    <!-- ============ D5 · Підтвердження ============ -->
+    <section class="screen" id="s-done" data-group="book">
+      <header class="appbar"><h1 class="headline-small">Запис до ветеринара</h1></header>
+      <div class="content">
+        <div class="stepper" data-step="4"></div>
+        <div class="card elevated done-card">
+          <div class="big"><svg class="i"><use href="#i-check-circle"/></svg></div>
+          <h2 class="headline-small" id="doneTitle">Запис підтверджено</h2>
+          <p class="body-medium muted" style="margin-top:8px">Клініка надішле SMS-підтвердження на вказаний номер</p>
+          <dl class="summary body-medium" id="sum5"></dl>
+          <div style="display:flex;gap:8px;justify-content:center"><button class="btn tonal sl label-large" id="remindBtn"><svg class="i18"><use href="#i-bell"/></svg>Нагадати за годину</button>
+            <button class="btn filled sl label-large" data-go="home">На головну</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-docs" data-group="docs">
+      <header class="appbar"><h1 class="headline-small">Паспорт та ветеринарні документи</h1>
+        <button class="btn filled sl label-large" id="docAddBtn"><svg class="i18"><use href="#i-add"/></svg>Додати документ</button></header>
+      <div class="content">
+        <form class="card outlined" id="docForm" hidden novalidate style="margin-bottom:24px">
+          <h2 class="title-medium" style="margin-bottom:24px">Новий документ</h2>
+          <div class="row12" style="row-gap:16px">
+            <label class="tf" style="grid-column:span 3"><div class="box"><span class="lbl">Тип документа</span>
+              <select id="docType"><option>Сертифікат вакцинації</option><option>Міжнародний ветпаспорт</option><option>Результати аналізів</option><option>Страховий поліс</option></select>
+              <span class="trail"><svg class="i"><use href="#i-drop"/></svg></span></div></label>
+            <div class="tf" id="tfDocNum" style="grid-column:span 3"><div class="box"><span class="lbl">Номер або назва *</span><input id="docNum" placeholder="Напр.: Nobivac Rabies"></div><div class="sup body-small"></div></div>
+            <label class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Дійсно до</span><input id="docUntil" type="date"></div></label>
+            <label class="tf" style="grid-column:span 4"><div class="box"><span class="lbl">Примітка</span><input id="docNote" placeholder="Напр.: клініка «Добрий лікар»"></div></label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+            <button type="button" class="btn text sl label-large" id="docCancel">Скасувати</button>
+            <button type="submit" class="btn filled sl w2 label-large">Зберегти</button>
+          </div>
+        </form>
+        <div class="doc-grid" id="docGrid"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-remind" data-group="remind">
+      <header class="appbar"><h1 class="headline-small">Нагадування</h1></header>
+      <div class="content">
+        <form class="row12" id="remForm" novalidate>
+          <div class="tf" id="tfRem" style="grid-column:span 6"><div class="box"><span class="lbl">Що нагадати *</span><input id="remText" placeholder="Напр.: Дати Омега-3"></div><div class="sup body-small"></div></div>
+          <label class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Час</span><input id="remTime" type="time" value="09:00"></div></label>
+          <label class="tf" style="grid-column:span 2"><div class="box"><span class="lbl">Повтор</span>
+            <select id="remRepeat"><option>Щодня</option><option>Раз на тиждень</option><option>Раз на місяць</option><option>Одноразово</option></select>
+            <span class="trail"><svg class="i"><use href="#i-drop"/></svg></span></div></label>
+          <div style="grid-column:span 2;height:56px;display:flex;align-items:center"><button type="submit" class="btn filled sl w2 label-large"><svg class="i18"><use href="#i-add"/></svg>Додати</button></div>
+        </form>
+        <div class="sec-head"><h2 class="title-medium grow">Активні: <span id="remActive">0</span> з <span id="remTotal">0</span></h2></div>
+        <div class="list" id="remList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-health" data-group="health">
+      <header class="appbar"><h1 class="headline-small">Моніторинг здоровʼя та показників</h1></header>
+      <div class="content">
+        <div class="card" style="display:flex;align-items:center;gap:16px;background:var(--surface-container)">
+          <span class="title-small">Категорія тварини:</span>
+          <label class="tf" style="width:464px"><div class="box"><span class="lbl">Порода / вага</span>
+            <select id="hCat"><option value="small">Дрібна порода (шпіц, чихуахуа: 1–5 кг)</option><option value="medium" selected>Середня порода (корги, бігль: 5–25 кг)</option><option value="large">Велика порода (лабрадор, вівчарка: 25+ кг)</option></select>
+            <span class="trail"><svg class="i"><use href="#i-drop"/></svg></span></div></label>
+          <span class="grow" style="flex:1"></span>
+          <button class="btn outlined sl label-large" id="hReset">Скинути</button>
+          <button class="btn filled sl label-large" id="hSave"><svg class="i18"><use href="#i-check"/></svg>Зберегти вимір</button>
+        </div>
+        <div class="row12" style="margin-top:24px" id="hMetrics"></div>
+        <div class="row12" style="margin-top:24px">
+          <div class="card outlined" style="grid-column:span 5">
+            <div class="title-medium">Пульс за тиждень, уд/хв</div>
+            <div class="body-small muted" id="hChartNote"></div>
+            <svg class="chart" id="hChart" viewBox="0 0 464 160" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="list" style="grid-column:span 7;align-self:start" id="hHist"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-about" data-group="about">
+      <header class="appbar"><h1 class="headline-small">Про застосунок</h1></header>
+      <div class="content">
+        <div class="card elevated about">
+          <div class="brand" style="margin:0;padding:0"><div class="logo"><svg class="i"><use href="#i-paw"/></svg></div><span class="title-large">PetPulse</span></div>
+          <p class="body-large">PetPulse — ваш надійний помічник у догляді за улюбленцями: графік ліків, запис до ветеринара, документи та моніторинг здоровʼя.</p>
+          <p class="title-medium" style="color:var(--primary)">Версія 1.4.0 · НАУ «ХАІ» 2026</p>
+          <div class="title-small">Що нового у v1.4.0</div>
+          <ul class="body-medium">
+            <li>Дизайн за Google Material Design 3, світла й темна теми</li>
+            <li>Автодоповнення назв ліків з дозою та періодом</li>
+            <li>Запис на найближчий вільний час в один клік</li>
+            <li>Видалення лише обраних записів з підтвердженням і скасуванням</li>
+            <li>Моніторинг пульсу, ваги й температури з нормами для породи</li>
+          </ul>
+          <div style="display:flex;gap:8px"><button class="btn tonal sl label-large" id="updBtn">Перевірити оновлення</button><button class="btn text sl label-large" data-go="home">До графіка ліків</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ S0 · Матриця станів і токени ============ -->
+    <section class="screen" id="s-states">
+      <header class="appbar"><h1 class="headline-small">Матриця станів компонентів · Material Design 3</h1></header>
+      <div class="content">
+        <p class="body-medium muted" style="margin-bottom:16px">Стан = шар кольору вмісту поверх контейнера: Hover 8 %, Focus 10 % + рамка 3 px (secondary), Pressed 10 %, Disabled — вміст 38 %, контейнер 12 %. Наведіть курсор на компоненти — інтерактивні стани працюють і тут.</p>
+        <div class="matrix" id="matrix">
+          <div class="h"></div>
+          <div class="h"><b class="label-large">Default</b><span class="body-small muted">спокій</span></div>
+          <div class="h"><b class="label-large">Hover</b><span class="body-small muted">шар 8 %</span></div>
+          <div class="h"><b class="label-large">Focused</b><span class="body-small muted">10 % + рамка 3 px</span></div>
+          <div class="h"><b class="label-large">Pressed</b><span class="body-small muted">шар 10 %</span></div>
+          <div class="h"><b class="label-large">Disabled</b><span class="body-small muted">38 % / 12 %</span></div>
+          <div class="h"><b class="label-large">Особливий</b><span class="body-small muted">selected / error</span></div>
+        </div>
+
+        <h2 class="title-medium" style="margin:32px 0 16px">Колірні ролі (seed Teal #006A6A)</h2>
+        <div class="tokens" id="swatches"></div>
+        <h2 class="title-medium" style="margin:32px 0 16px">Форма, тіні та відступи</h2>
+        <div class="tokens">
+          <div class="elev body-medium" style="box-shadow:none">Level 0</div>
+          <div class="elev body-medium" style="box-shadow:var(--e1)">Level 1 · hover кнопки</div>
+          <div class="elev body-medium" style="box-shadow:var(--e2)">Level 2 · меню</div>
+          <div class="elev body-medium" style="box-shadow:var(--e3)">Level 3 · діалог</div>
+          <div class="sw body-small" style="border-radius:var(--r-md)"><b>Shape</b>xs 4 · sm 8 · md 12 · xl 28 · full</div>
+          <div class="sw body-small"><b>Spacing (8pt)</b>4 · 8 · 16 · 24 · 32 · 40 · 48 · 64</div>
+        </div>
+        <h2 class="title-medium" style="margin:32px 0 16px">Типографіка (Roboto)</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,560px);gap:8px 16px">
+          <div class="headline-small">Headline S 24/32 — заголовок екрана</div>
+          <div class="title-large">Title L 22/28 — значення карток</div>
+          <div class="title-medium">Title M 16/24 — заголовок секції</div>
+          <div class="body-large">Body L 16/24 — текст полів і списків</div>
+          <div class="body-medium">Body M 14/20 — допоміжний текст</div>
+          <div class="label-large">Label L 14/20 — кнопки, чипи</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- MD3 basic dialog -->
+  <div class="scrim" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dialog">
+      <div class="d-ic"><svg class="i"><use id="dlgIcon" href="#i-delete"/></svg></div>
+      <h2 class="headline-small" id="dlgTitle"></h2>
+      <p class="body-medium muted" id="dlgText"></p>
+      <div class="actions"><button class="btn text sl label-large" id="dlgCancel">Скасувати</button><button class="btn text sl label-large" id="dlgOk" style="color:var(--error)"></button></div>
+    </div>
+  </div>
+
+  <div class="snackbar body-medium" id="snack" role="status"><span class="grow" id="snackText"></span><button class="btn text sl label-large" id="snackAct">Скасувати</button><button class="icon-btn sl" id="snackClose" aria-label="Закрити" style="color:var(--inverse-on-surface)"><svg class="i"><use href="#i-close"/></svg></button></div>
+</div>
+</div></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const icon = (id, cls = "i18") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+
+/* ------------------------- Дані прототипу ------------------------- */
+const INITIAL_MEDS = [
+  {id:1, name:"Вітамін Canina V20",   dose:"1 таблетка",  period:"Щодня",          time:"09:00", given:true},
+  {id:2, name:"Краплі «Барс» від бліх", dose:"4 краплі",  period:"Раз на місяць",  time:"10:00", given:false},
+  {id:3, name:"Пробіотик ProColin",   dose:"2 мл",        period:"Щодня",          time:"12:00", given:false},
+  {id:4, name:"Мазь «Левомеколь»",    dose:"Тонкий шар",  period:"Двічі на день",  time:"18:00", given:false},
+  {id:5, name:"Глюкозамін 500",       dose:"½ таблетки",  period:"Щодня",          time:"20:00", given:true}
+];
+const CATALOG = [
+  {name:"Омега-3 для собак",    dose:"1 капсула",  period:"Щодня"},
+  {name:"Омепразол 10 мг",      dose:"½ таблетки", period:"Двічі на день"},
+  {name:"Мілбемакс",            dose:"1 таблетка", period:"Раз на 3 місяці"},
+  {name:"Бравекто 10–20 кг",    dose:"1 таблетка", period:"Раз на 3 місяці"},
+  {name:"Вітамін Canina V20",   dose:"1 таблетка", period:"Щодня"},
+  {name:"Пробіотик ProColin",   dose:"2 мл",       period:"Щодня"},
+  {name:"Ліарсин",              dose:"1 таблетка", period:"Двічі на день"}
+];
+const CLINICS = [
+  {id:"dobryi",  name:"ВетКлініка «Добрий лікар»", addr:"вул. Сумська, 24",         rating:4.9, reviews:212, dist:0.6},
+  {id:"lapa",    name:"Зооцентр «Лапа до лапи»",   addr:"просп. Науки, 12",         rating:4.8, reviews:167, dist:0.9},
+  {id:"aibolyt", name:"Клініка «Айболить»",        addr:"вул. Пушкінська, 48",      rating:4.7, reviews:98,  dist:1.4},
+  {id:"pukh",    name:"ВетЦентр «Пухнастик»",      addr:"вул. Космічна, 9",         rating:4.6, reviews:143, dist:1.8},
+  {id:"z247",    name:"Зоовідділ «24/7»",          addr:"вул. Культури, 5",         rating:4.9, reviews:56,  dist:2.3},
+  {id:"khvist",  name:"Ветклініка «Хвостик»",      addr:"вул. Данилевського, 7",    rating:4.5, reviews:74,  dist:2.7},
+  {id:"master",  name:"Клініка «ВетМайстер»",      addr:"вул. Гагаріна, 31",        rating:4.7, reviews:119, dist:3.1}
+];
+const PETS = {
+  bublyk:  {name:"Бублик", kind:"dog", age:"4", phone:"+380 67 123 45 67"},
+  snizhka: {name:"Сніжка", kind:"cat", age:"2", phone:"+380 67 123 45 67"},
+  new:     {name:"", kind:"", age:"", phone:"+380 "}
+};
+const NOW = "10:40";
+const SLOTS = Array.from({length:24}, (_, i) => { const m = 8*60 + i*30; return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); });
+const takenFor = id => {
+  const base = ["08:30","10:00","12:30","14:30","17:00","19:00"];
+  const extra = {dobryi:[], lapa:["11:00","11:30"], aibolyt:["11:00"], pukh:["13:00"], z247:[], khvist:["11:00","11:30","12:00"], master:["16:00"]}[id] || [];
+  return new Set([...base, ...extra]);
+};
+const isPast = t => t < NOW;
+const nearestFree = id => SLOTS.find(t => !isPast(t) && !takenFor(id).has(t));
+
+let st;
+function resetState(){
+  st = {meds: INITIAL_MEDS.map(m => ({...m})), sel:new Set(), nextId:6, clinic:null, slot:null, date:"середа, 03.12", pet:"bublyk", visit:null, sort:"dist", undo:null, acIndex:0};
+}
+resetState();
+
+/* ------------------------- Навігація ------------------------- */
+const STUBS = {};
+function go(name){
+  if (name === "slots" && !st.clinic) st.clinic = "dobryi";
+  if (name === "form" && (!st.clinic || !st.slot)) { st.clinic = st.clinic || "dobryi"; st.slot = st.slot || nearestFree(st.clinic); }
+  if (name === "done" && !st.visit) { st.clinic = st.clinic || "dobryi"; st.slot = st.slot || nearestFree(st.clinic); st.visit = {clinic:st.clinic, slot:st.slot, date:st.date, pet:"Бублик"}; }
+  $("#snack").classList.remove("show");
+  let id = "s-" + name, group = name;
+  if (STUBS[name]) { id = "s-stub"; $("#stubTitle").textContent = STUBS[name]; }
+  $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  const sec = document.getElementById(id);
+  group = sec.dataset.group || name;
+  $$(".drawer .nav-item[data-group]").forEach(n => n.classList.toggle("active", n.dataset.group === group));
+  $("#screenSel").value = [...$("#screenSel").options].some(o => o.value === name) ? name : $("#screenSel").value;
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  render[name] && render[name]();
+  sec.scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]");
+  if (g) { e.preventDefault(); go(g.dataset.go); }
+});
+
+/* ------------------------- Stepper ------------------------- */
+function renderSteppers(){
+  const names = ["1 · Клініка", "2 · Дата і час", "3 · Дані тварини"];
+  $$(".stepper").forEach(el => {
+    const cur = +el.dataset.step;
+    el.innerHTML = names.map((n, i) => `<div class="step ${i+1 < cur ? "done" : i+1 === cur ? "cur" : ""}"><span class="label-medium">${i+1 < cur ? "✓ " : ""}${n}</span><div class="bar"></div></div>`).join("");
+  });
+}
+
+/* ------------------------- D1 · ліки ------------------------- */
+function renderHome(){
+  const list = $("#medList");
+  list.innerHTML = st.meds.map(m => `
+    <div class="li sl ${st.sel.has(m.id) ? "sel" : ""}" role="listitem" data-id="${m.id}" style="cursor:default">
+      <input type="checkbox" class="cb sl" aria-label="Обрати ${m.name}" ${st.sel.has(m.id) ? "checked" : ""}>
+      <div><div class="body-large">${m.name}</div><div class="body-small muted">${m.dose} · ${m.time === "—" ? "час прийому уточнюється" : "о " + m.time}</div></div>
+      <div class="body-medium muted">${m.dose}</div>
+      <div class="body-medium muted">${m.period}</div>
+      <button class="status sl label-large ${m.given ? "given" : "wait"}" aria-pressed="${m.given}">${m.given ? icon("check") + "Видано" : icon("clock") + "Позначити видачу"}</button>
+    </div>`).join("");
+  $("#medCount").textContent = st.meds.length;
+  $("#selCount").textContent = st.sel.size;
+  $("#delBtn").hidden = st.sel.size === 0;
+  const given = st.meds.filter(m => m.given).length;
+  $("#statGiven").textContent = `${given} з ${st.meds.length} видано`;
+  $("#statVisit").textContent = st.visit ? `${st.visit.date.split(", ")[1]} · ${st.visit.slot}` : "Не заплановано";
+}
+$("#medList").addEventListener("click", e => {
+  const row = e.target.closest(".li"); if (!row) return;
+  const id = +row.dataset.id, m = st.meds.find(x => x.id === id);
+  if (e.target.closest(".status")) { m.given = !m.given; renderHome(); snack(m.given ? `«${m.name}» — видано` : `Позначку видачі знято`); return; }
+  if (e.target.closest(".cb")) { st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); renderHome(); }
+});
+$("#sortBtn").addEventListener("click", () => { st.meds.sort((a, b) => a.time.localeCompare(b.time)); renderHome(); });
+
+/* автодоповнення: "оме" → Enter (підказка) → Enter (додати) */
+const nameInp = $("#medName"), acMenu = $("#acMenu");
+let acItems = [];
+function acRender(){
+  const q = nameInp.value.trim().toLowerCase();
+  acItems = q.length < 2 ? [] : CATALOG.filter(c => c.name.toLowerCase().split(/[\s«»-]+/).some(w => w.startsWith(q)) || c.name.toLowerCase().startsWith(q)).slice(0, 5);
+  st.acIndex = 0;
+  acMenu.innerHTML = acItems.map((c, i) => {
+    const nm = c.name.replace(new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "i"), "<mark>$1</mark>");
+    return `<div class="menu-item body-large ${i === 0 ? "hl" : ""}" role="option" data-i="${i}">${icon("pill","i")}<span>${nm}</span><span class="meta body-small muted">${c.dose} · ${c.period}</span></div>`;
+  }).join("");
+  acMenu.classList.toggle("open", acItems.length > 0);
+}
+function acPick(i){
+  const c = acItems[i]; if (!c) return;
+  nameInp.value = c.name; $("#medDose").value = c.dose; $("#medPeriod").value = c.period;
+  acMenu.classList.remove("open"); acItems = [];
+  $("#tfName").classList.remove("error"); $("#nameSup").textContent = "Доза й період підставлені з каталогу — Enter, щоб додати";
+}
+nameInp.addEventListener("input", () => { $("#tfName").classList.remove("error"); $("#nameSup").textContent = "Підказки з каталогу підставлять дозу й період"; acRender(); });
+nameInp.addEventListener("keydown", e => {
+  const open = acMenu.classList.contains("open");
+  if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    st.acIndex = (st.acIndex + (e.key === "ArrowDown" ? 1 : -1) + acItems.length) % acItems.length;
+    $$("#acMenu .menu-item").forEach((el, i) => el.classList.toggle("hl", i === st.acIndex));
+  } else if (open && e.key === "Enter") { e.preventDefault(); acPick(st.acIndex); }
+  else if (e.key === "Escape") acMenu.classList.remove("open");
+});
+acMenu.addEventListener("mousedown", e => { const it = e.target.closest(".menu-item"); if (it) { e.preventDefault(); acPick(+it.dataset.i); } });
+nameInp.addEventListener("blur", () => setTimeout(() => acMenu.classList.remove("open"), 100));
+$("#addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = nameInp.value.trim();
+  if (!name) { $("#tfName").classList.add("error"); $("#nameSup").innerHTML = icon("error") + "Вкажіть назву препарату"; nameInp.focus(); return; }
+  const m = {id:st.nextId++, name, dose:$("#medDose").value.trim() || "—", period:$("#medPeriod").value, time:"—", given:false};
+  st.meds.push(m); renderHome();
+  nameInp.value = ""; $("#medDose").value = ""; $("#medPeriod").value = "Сьогодні";
+  $("#nameSup").textContent = "Підказки з каталогу підставлять дозу й період";
+  snack(`Додано «${m.name}»`, () => { st.meds = st.meds.filter(x => x.id !== m.id); renderHome(); });
+});
+
+/* видалення лише обраного + підтвердження (рекомендація з аналізу Z-патерну, робота №4) */
+$("#delBtn").addEventListener("click", () => {
+  const n = st.sel.size;
+  dialog({icon:"delete", title:`Видалити ${n} ${n === 1 ? "запис" : n < 5 ? "записи" : "записів"}?`,
+    text:"Історію видачі цих ліків теж буде видалено. Дію можна скасувати протягом 5 секунд.", ok:"Видалити",
+    onOk(){ const removed = st.meds.filter(m => st.sel.has(m.id)); const before = st.meds.slice();
+      st.meds = st.meds.filter(m => !st.sel.has(m.id)); st.sel.clear(); renderHome();
+      snack(`Видалено: ${removed.length}`, () => { st.meds = before; renderHome(); }); }});
+});
+
+/* ------------------------- D2 · каталог ------------------------- */
+function renderCatalog(){
+  const q = $("#clinicSearch").value.trim().toLowerCase();
+  const key = {dist:(a,b)=>a.dist-b.dist, rating:(a,b)=>b.rating-a.rating, reviews:(a,b)=>b.reviews-a.reviews}[st.sort];
+  const items = CLINICS.filter(c => (c.name + c.addr).toLowerCase().includes(q)).sort(key);
+  $("#clinicCount").textContent = `Знайдено: ${items.length}`;
+  $("#clinicList").innerHTML = items.map(c => {
+    const nf = nearestFree(c.id);
+    return `<div class="clinic sl" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.name}">
+      <div class="avatar">${icon("paw","i")}</div>
+      <div><div class="title-medium">${c.name}</div><div class="body-medium muted">${c.addr} · ${String(c.dist).replace(".", ",")} км</div></div>
+      <div class="rating body-medium">${icon("star")}<b>${String(c.rating).replace(".", ",")}</b><span class="muted">· ${c.reviews} відгуків</span></div>
+      <div>${nf ? `<button class="chip assist sl label-large fast" data-id="${c.id}" data-slot="${nf}" title="Записатися на найближчий вільний час">${icon("clock")}Сьогодні ${nf}</button>` : `<span class="body-small muted">Немає вільного часу</span>`}</div>
+      <div style="color:var(--on-surface-variant);display:flex">${icon("chevron","i")}</div>
+    </div>`; }).join("");
+}
+$("#clinicSearch").addEventListener("input", renderCatalog);
+$("#sortChips").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  st.sort = c.dataset.sort;
+  $$("#sortChips .chip").forEach(x => { const on = x === c; x.classList.toggle("selected", on); x.innerHTML = (on ? icon("check") : "") + x.textContent.trim(); });
+  renderCatalog();
+});
+$("#clinicList").addEventListener("click", e => {
+  const fast = e.target.closest(".fast");
+  if (fast) { st.clinic = fast.dataset.id; st.slot = fast.dataset.slot; st.date = "середа, 03.12"; go("form"); return; }   // швидкий шлях: одразу крок 3
+  const row = e.target.closest(".clinic"); if (!row) return;
+  if (st.clinic !== row.dataset.id) st.slot = null;
+  st.clinic = row.dataset.id; go("slots");
+});
+$("#clinicList").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("clinic")) e.target.click(); });
+
+/* ------------------------- D3 · слоти ------------------------- */
+const clinicById = id => CLINICS.find(c => c.id === id);
+function summaryRows(){
+  const c = clinicById(st.clinic);
+  return [["Клініка", c ? c.name.replace(/^.*?«/, "«") : "—"], ["Дата", st.date], ["Час", st.slot || "—"], ["Тварина", st.visit ? st.visit.pet : PETS[st.pet].name || "—"]]
+    .map(([k, v]) => `<div><dt>${k}</dt><dd class="title-small">${v}</dd></div>`).join("");
+}
+function renderSlots(){
+  const c = clinicById(st.clinic), taken = takenFor(st.clinic);
+  $("#cName").textContent = c.name; $("#cAddr").textContent = `${c.addr} · ${String(c.dist).replace(".", ",")} км · Пн–Нд 08:00–20:00`;
+  $("#cChips").innerHTML = `<span class="chip label-large">${icon("star")}${String(c.rating).replace(".", ",")}</span><span class="chip label-large">${icon("place")}${String(c.dist).replace(".", ",")} км</span><span class="chip label-large">${c.reviews} відгуків</span>`;
+  $("#dateSel").value = st.date;
+  $("#slotGrid").innerHTML = SLOTS.map(t => {
+    const off = isPast(t) || taken.has(t);
+    return `<button class="slot sl label-large ${t === st.slot ? "selected" : ""} ${off ? "taken" : ""}" data-t="${t}" ${off ? 'aria-disabled="true"' : ""} role="option" aria-selected="${t === st.slot}">${t}</button>`;
+  }).join("");
+  $("#slotErr").innerHTML = "";
+  $("#nextBtn").disabled = !st.slot;
+  $("#sum3").innerHTML = summaryRows();
+}
+$("#slotGrid").addEventListener("click", e => {
+  const b = e.target.closest(".slot"); if (!b) return;
+  if (b.getAttribute("aria-disabled") === "true") {
+    renderSlots();
+    const nb = $(`#slotGrid .slot[data-t="${b.dataset.t}"]`); nb.classList.add("err");
+    $("#slotErr").innerHTML = icon("error","i") + `${b.dataset.t} — ${isPast(b.dataset.t) ? "цей час уже минув" : "вже заброньовано"}. Оберіть інший час.`;
+    return;
+  }
+  st.slot = b.dataset.t; renderSlots();
+});
+$("#dateSel").addEventListener("change", e => { st.date = e.target.value; renderSlots(); });
+$("#nextBtn").addEventListener("click", () => go("form"));
+
+/* ------------------------- D4 · форма ------------------------- */
+function fillPet(key){
+  st.pet = key; const p = PETS[key];
+  $$("#petChips .chip").forEach(x => { const on = x.dataset.pet === key; x.classList.toggle("selected", on); x.innerHTML = (on ? icon("check") : "") + x.textContent.trim(); });
+  $("#petName").value = p.name; $("#petAge").value = p.age; $("#petPhone").value = p.phone;
+  $$("#kindRadios input").forEach(r => r.checked = r.value === p.kind);
+  clearErr("#tfPet"); clearErr("#tfPhone", "Формат +380 XX XXX XX XX");
+}
+function renderForm(){
+  const c = clinicById(st.clinic);
+  $("#formHead").textContent = `${c.name} · ${st.date} · ${st.slot}`;
+  fillPet(st.pet);
+}
+function setErr(sel, msg){ const tf = $(sel); tf.classList.add("error"); tf.querySelector(".sup").innerHTML = icon("error") + msg; }
+function clearErr(sel, msg = ""){ const tf = $(sel); tf.classList.remove("error"); tf.querySelector(".sup").textContent = msg; }
+$("#petChips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) fillPet(c.dataset.pet); });
+$("#petName").addEventListener("input", () => clearErr("#tfPet"));
+$("#petPhone").addEventListener("input", () => clearErr("#tfPhone", "Формат +380 XX XXX XX XX"));
+$("#petNote").addEventListener("input", e => $("#noteCnt").textContent = `${e.target.value.length} / 300`);
+$("#cancelBook").addEventListener("click", () => dialog({icon:"close", title:"Скасувати запис?", text:"Обрані клініка та час не збережуться.", ok:"Скасувати запис", cancel:"Залишитися", onOk(){ st.slot = null; go("home"); }}));
+$("#submitBook").addEventListener("click", () => {
+  let ok = true;
+  if (!$("#petName").value.trim()) { setErr("#tfPet", "Вкажіть кличку тварини"); ok = false; }
+  const digits = $("#petPhone").value.replace(/\D/g, "");
+  if (digits.length !== 12 || !digits.startsWith("380")) { setErr("#tfPhone", "Номер має містити 12 цифр: +380 XX XXX XX XX"); ok = false; }
+  if (!ok) return;
+  st.visit = {clinic:st.clinic, slot:st.slot, date:st.date, pet:$("#petName").value.trim()};
+  go("done");
+});
+
+/* ------------------------- D5 ------------------------- */
+function renderDone(){
+  const v = st.visit, c = clinicById(v.clinic);
+  $("#doneTitle").textContent = `${v.pet} записаний до ветеринара`;
+  $("#sum5").innerHTML = [["Клініка", c.name], ["Адреса", c.addr], ["Дата і час", `${v.date} · ${v.slot}`], ["Тварина", v.pet]]
+    .map(([k, val]) => `<div><dt>${k}</dt><dd class="title-small">${val}</dd></div>`).join("");
+}
+$("#remindBtn").addEventListener("click", () => snack("Нагадування створено: за 1 годину до візиту"));
+
+/* ------------------------- S0 · матриця станів ------------------------- */
+function renderStates(){
+  const states = ["", "is-hover", "is-focus", "is-pressed", "dis"];
+  const rows = [
+    ["Filled button", "головна дія", s => `<button class="btn filled sl label-large ${s}" ${s==="dis"?"disabled":""} tabindex="-1">Записатися</button>`, () => `<span class="na body-small">—</span>`],
+    ["Outlined button", "вторинна дія", s => `<button class="btn outlined sl label-large ${s}" ${s==="dis"?"disabled":""} tabindex="-1">Назад</button>`, () => `<button class="btn outlined danger sl label-large" tabindex="-1">${icon("delete")}Видалити</button>`],
+    ["Text field", "outlined, 56 px", s => s === "is-pressed" ? `<span class="na body-small">= Focused</span>` : `<div class="tf ${s==="dis"?"disabled":s}" style="width:144px"><div class="box"><span class="lbl">Кличка</span><input value="Бублик" tabindex="-1" ${s==="dis"?"disabled":""}></div></div>`, () => `<div class="tf error" style="width:144px"><div class="box"><span class="lbl">Телефон *</span><input value="+380 67 12" tabindex="-1"></div></div>`],
+    ["Слот часу", "80 × 40 px", s => `<button class="slot sl label-large ${s==="dis"?"taken":s}" ${s==="dis"?'aria-disabled="true"':""} tabindex="-1">11:00</button>`, () => `<button class="slot selected sl label-large" tabindex="-1">11:00</button>&nbsp;<button class="slot err label-large" tabindex="-1">10:00</button>`],
+    ["Filter chip", "сортування", s => `<button class="chip sl label-large ${s}" ${s==="dis"?"disabled":""} tabindex="-1">Рейтинг</button>`, () => `<button class="chip sl selected label-large" tabindex="-1">${icon("check")}Найближчі</button>`],
+    ["Nav drawer item", "56 px, full", s => `<button class="nav-item sl label-large ${s}" style="width:144px;padding:0 12px" ${s==="dis"?"disabled":""} tabindex="-1">${icon("pill","i")}Ліки</button>`, () => `<button class="nav-item active sl label-large" style="width:144px;padding:0 12px" tabindex="-1">${icon("pill","i")}Ліки</button>`],
+    ["Checkbox", "ціль 40 × 40", s => `<input type="checkbox" class="cb sl ${s}" ${s==="dis"?"disabled":""} tabindex="-1">`, () => `<input type="checkbox" class="cb sl" checked tabindex="-1">`],
+    ["Icon button", "40 × 40 px", s => `<button class="icon-btn sl ${s}" ${s==="dis"?"disabled":""} tabindex="-1">${icon("bell","i")}</button>`, () => `<span class="na body-small">—</span>`]
+  ];
+  const m = $("#matrix");
+  m.querySelectorAll(".cell, .rl").forEach(x => x.remove());
+  rows.forEach(([name, note, f, special]) => {
+    m.insertAdjacentHTML("beforeend", `<div class="rl"><div><div class="title-small">${name}</div><div class="body-small muted">${note}</div></div></div>`);
+    states.forEach(s => m.insertAdjacentHTML("beforeend", `<div class="cell">${f(s)}</div>`));
+    m.insertAdjacentHTML("beforeend", `<div class="cell">${special()}</div>`);
+  });
+  const roles = ["primary","on-primary","primary-container","on-primary-container","secondary","secondary-container","tertiary","tertiary-container","error","error-container","surface","on-surface","on-surface-variant","surface-container","surface-container-highest","outline","outline-variant","inverse-surface"];
+  const cs = getComputedStyle(document.body);
+  $("#swatches").innerHTML = roles.map(r => {
+    const v = cs.getPropertyValue("--" + r).trim();
+    const dark = ["primary","secondary","tertiary","error","on-surface","on-surface-variant","outline","inverse-surface","on-primary-container"].includes(r);
+    return `<div class="sw body-small" style="background:${v};color:${dark ? "#fff" : "#161D1D"}"><b>${r}</b><span>${v}</span></div>`;
+  }).join("");
+}
+
+/* ------------------------- Діалог і snackbar ------------------------- */
+let dlgOk = null;
+function dialog({icon:ic, title, text, ok, cancel = "Скасувати", onOk}){
+  $("#dlgIcon").setAttribute("href", "#i-" + ic);
+  $("#dlgTitle").textContent = title; $("#dlgText").textContent = text;
+  $("#dlgOk").textContent = ok; $("#dlgCancel").textContent = cancel;
+  dlgOk = onOk; $("#dlg").classList.add("open"); $("#dlgCancel").focus();
+}
+const closeDlg = () => $("#dlg").classList.remove("open");
+$("#dlgCancel").addEventListener("click", closeDlg);
+$("#dlgOk").addEventListener("click", () => { closeDlg(); dlgOk && dlgOk(); });
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDlg(); });
+$("#exitBtn").addEventListener("click", () => dialog({icon:"logout", title:"Вийти з PetPulse?", text:"Незбережені зміни у формах буде втрачено.", ok:"Вийти", onOk(){ snack("Прототип: вихід імітовано"); }}));
+
+let snackTimer = null;
+function snack(text, undo){
+  $("#snackText").textContent = text; st.undo = undo || null;
+  $("#snackAct").hidden = !undo;
+  $("#snack").classList.add("show");
+  clearTimeout(snackTimer); snackTimer = setTimeout(() => $("#snack").classList.remove("show"), 5000);
+}
+$("#snackAct").addEventListener("click", () => { st.undo && st.undo(); st.undo = null; $("#snack").classList.remove("show"); });
+$("#snackClose").addEventListener("click", () => $("#snack").classList.remove("show"));
+
+/* ------------------------- Dev bar, масштаб, гарячі клавіші ------------------------- */
+const DOCS0 = [
+  {id:1, type:"Міжнародний ветпаспорт", num:"№ UA-84920482", note:"Чип №968000010293", until:"", scan:"Скан паспорта прикріплено"},
+  {id:2, type:"Сертифікат вакцинації", num:"Nobivac DHPPi + RL", note:"Клініка «Добрий лікар»", until:"2027-05-15", scan:"Фото довідки Nobivac"},
+  {id:3, type:"Результати аналізів", num:"Загальний аналіз крові", note:"Здано 20.11.2026", until:"2026-12-20", scan:"PDF з лабораторії"}
+];
+const REM0 = [
+  {id:1, text:"Вітамін Canina V20", time:"09:00", repeat:"Щодня", on:true},
+  {id:2, text:"Пробіотик ProColin", time:"12:00", repeat:"Щодня", on:true},
+  {id:3, text:"Краплі «Барс» від бліх", time:"10:00", repeat:"Раз на місяць", on:true},
+  {id:4, text:"Ревакцинація Nobivac", time:"10:00", repeat:"Одноразово", on:false}
+];
+const NORMS = {
+  small:  {pulse:[90,140], weight:[1,5],   temp:[37.5,39.0]},
+  medium: {pulse:[70,120], weight:[5,25],  temp:[37.5,39.0]},
+  large:  {pulse:[60,100], weight:[25,60], temp:[37.5,39.0]}
+};
+const HIST0 = [
+  {d:"27.11", pulse:96,  weight:12.1, temp:38.4},
+  {d:"28.11", pulse:102, weight:12.2, temp:38.6},
+  {d:"29.11", pulse:110, weight:12.2, temp:38.7},
+  {d:"30.11", pulse:98,  weight:12.3, temp:38.5},
+  {d:"01.12", pulse:124, weight:12.3, temp:39.2},
+  {d:"02.12", pulse:104, weight:12.4, temp:38.6}
+];
+let ex = {};
+function resetExtra(){ ex = {docs:DOCS0.map(d => ({...d})), docId:4, rem:REM0.map(r => ({...r})), remId:5, cat:"medium", hist:HIST0.map(h => ({...h})), cur:{pulse:"100", weight:"12.4", temp:"38.5"}}; }
+resetExtra();
+const fmtDate = s => s ? s.split("-").reverse().join(".") : "";
+const daysLeft = s => s ? Math.round((new Date(s) - new Date("2026-12-03")) / 864e5) : null;
+
+function renderDocs(){
+  $("#docGrid").innerHTML = ex.docs.map(d => {
+    const left = daysLeft(d.until);
+    const st = left === null ? `<span class="pill neutral label-large">Безстроковий</span>`
+      : left < 0 ? `<span class="pill bad label-large">${icon("error")}Прострочено ${fmtDate(d.until)}</span>`
+      : left <= 30 ? `<span class="pill bad label-large">${icon("clock")}Залишилось ${left} дн.</span>`
+      : `<span class="pill ok label-large">${icon("check")}Дійсний до ${fmtDate(d.until)}</span>`;
+    return `<div class="card outlined doc-card" data-id="${d.id}">
+      <div class="doc-head"><div class="avatar">${icon("doc","i")}</div><div style="flex:1"><div class="title-medium">${d.type}</div><div class="body-medium muted">${d.num}</div></div>
+        <button class="icon-btn sl doc-del" aria-label="Видалити документ" title="Видалити">${icon("delete","i")}</button></div>
+      <div class="doc-scan body-medium">[ ${d.scan || "Файл не прикріплено"} ]</div>
+      <div class="body-medium">${d.note ? "Примітка: " + d.note : "<span class='muted'>Без примітки</span>"}</div>
+      <div class="doc-foot">${st}<span class="grow"></span><button class="btn text sl label-large doc-view">Переглянути</button></div>
+    </div>`; }).join("");
+}
+$("#docAddBtn").addEventListener("click", () => { $("#docForm").hidden = false; $("#docNum").focus(); });
+$("#docCancel").addEventListener("click", () => { $("#docForm").hidden = true; clearErr("#tfDocNum"); });
+$("#docForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const num = $("#docNum").value.trim();
+  if (!num) { setErr("#tfDocNum", "Вкажіть номер або назву документа"); $("#docNum").focus(); return; }
+  ex.docs.unshift({id:ex.docId++, type:$("#docType").value, num, note:$("#docNote").value.trim(), until:$("#docUntil").value, scan:"Файл буде додано пізніше"});
+  $("#docForm").reset(); $("#docForm").hidden = true; clearErr("#tfDocNum"); renderDocs();
+  snack(`Документ «${num}» додано`);
+});
+$("#docNum").addEventListener("input", () => clearErr("#tfDocNum"));
+$("#docGrid").addEventListener("click", e => {
+  const card = e.target.closest(".doc-card"); if (!card) return;
+  const d = ex.docs.find(x => x.id === +card.dataset.id);
+  if (e.target.closest(".doc-view")) snack(`Відкрито: ${d.type} · ${d.num}`);
+  if (e.target.closest(".doc-del")) dialog({icon:"delete", title:"Видалити документ?", text:`«${d.type} · ${d.num}» буде видалено з профілю Бублика.`, ok:"Видалити",
+    onOk(){ const before = ex.docs.slice(); ex.docs = ex.docs.filter(x => x.id !== d.id); renderDocs(); snack("Документ видалено", () => { ex.docs = before; renderDocs(); }); }});
+});
+
+function renderRemind(){
+  $("#remList").innerHTML = ex.rem.map(r => `<div class="rem" data-id="${r.id}">
+    <div class="avatar">${icon("bell","i")}</div>
+    <div><div class="body-large">${r.text}</div><div class="body-small muted">${r.repeat} · о ${r.time}</div></div>
+    <span class="pill ${r.on ? "ok" : "neutral"} label-large" style="justify-self:start">${r.on ? "Увімкнено" : "Вимкнено"}</span>
+    <input type="checkbox" class="switch rem-sw" ${r.on ? "checked" : ""} aria-label="Увімкнути нагадування ${r.text}">
+    <button class="icon-btn sl rem-del" aria-label="Видалити" title="Видалити">${icon("delete","i")}</button>
+  </div>`).join("") || `<div class="rem"><span></span><span class="body-medium muted">Нагадувань немає</span></div>`;
+  const on = ex.rem.filter(r => r.on).length;
+  $("#remActive").textContent = on; $("#remTotal").textContent = ex.rem.length;
+  $(".nav-item[data-go=remind] .badge").textContent = on;
+}
+$("#remList").addEventListener("click", e => {
+  const row = e.target.closest(".rem"); if (!row || !row.dataset.id) return;
+  const r = ex.rem.find(x => x.id === +row.dataset.id);
+  if (e.target.closest(".rem-sw")) { r.on = !r.on; renderRemind(); snack(r.on ? `Нагадування «${r.text}» увімкнено` : `Нагадування «${r.text}» вимкнено`); }
+  if (e.target.closest(".rem-del")) { const before = ex.rem.slice(); ex.rem = ex.rem.filter(x => x.id !== r.id); renderRemind(); snack("Нагадування видалено", () => { ex.rem = before; renderRemind(); }); }
+});
+$("#remForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("#remText").value.trim();
+  if (!text) { setErr("#tfRem", "Вкажіть, про що нагадати"); $("#remText").focus(); return; }
+  ex.rem.push({id:ex.remId++, text, time:$("#remTime").value || "09:00", repeat:$("#remRepeat").value, on:true});
+  $("#remText").value = ""; renderRemind(); snack(`Нагадування «${text}» створено`);
+});
+$("#remText").addEventListener("input", () => clearErr("#tfRem"));
+
+const METRICS = [["pulse","Пульс","уд/хв","heart"],["weight","Вага","кг","paw"],["temp","Температура","°C","info"]];
+function statusOf(key, v){
+  const [lo, hi] = NORMS[ex.cat][key], x = parseFloat(String(v).replace(",", "."));
+  if (isNaN(x)) return {cls:"bad", text:"Введіть число"};
+  return x < lo ? {cls:"bad", text:"Нижче норми"} : x > hi ? {cls:"bad", text:"Вище норми"} : {cls:"ok", text:"У нормі"};
+}
+function renderHealth(){
+  $("#hCat").value = ex.cat;
+  $("#hMetrics").innerHTML = METRICS.map(([k, name, unit, ic]) => {
+    const [lo, hi] = NORMS[ex.cat][k], s = statusOf(k, ex.cur[k]);
+    return `<div class="card metric" data-k="${k}">
+      <div style="display:flex;align-items:center;gap:8px"><span class="title-small">${name}</span><span class="grow" style="flex:1"></span><span class="pill ${s.cls} label-large">${s.cls === "ok" ? icon("check") : icon("error")}${s.text}</span></div>
+      <div class="val"><div class="tf ${s.cls === "bad" ? "error" : ""}"><div class="box"><span class="lbl">Норма ${String(lo).replace(".", ",")}–${String(hi).replace(".", ",")} ${unit}</span><input class="h-in" data-k="${k}" value="${ex.cur[k]}" inputmode="decimal"></div></div><span class="title-medium muted">${unit}</span></div>
+    </div>`; }).join("");
+  const [lo, hi] = NORMS[ex.cat].pulse, pts = ex.hist.slice(-7), W = 464, H = 160, min = 40, max = 160;
+  const X = i => 24 + i * (W - 48) / Math.max(1, pts.length - 1), Y = v => H - 16 - (v - min) * (H - 32) / (max - min);
+  $("#hChart").innerHTML = `<rect x="0" y="${Y(hi)}" width="${W}" height="${Y(lo) - Y(hi)}" fill="var(--primary-container)" opacity=".5"/>`
+    + `<polyline fill="none" stroke="var(--primary)" stroke-width="3" points="${pts.map((p, i) => X(i) + "," + Y(p.pulse)).join(" ")}"/>`
+    + pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.pulse)}" r="5" fill="${p.pulse < lo || p.pulse > hi ? "var(--error)" : "var(--primary)"}"/><text x="${X(i)}" y="${H - 2}" font-size="11" text-anchor="middle" fill="var(--on-surface-variant)">${p.d}</text>`).join("");
+  $("#hChartNote").textContent = `Зелена смуга — норма ${lo}–${hi} уд/хв для обраної категорії`;
+  $("#hHist").innerHTML = `<div class="hist head label-medium"><span>Дата</span><span>Пульс</span><span>Вага</span><span>Температура</span><span>Стан</span></div>`
+    + ex.hist.slice().reverse().map(h => {
+      const bad = METRICS.filter(([k]) => statusOf(k, h[k]).cls === "bad").map(([, n]) => n.toLowerCase());
+      return `<div class="hist body-medium"><span>${h.d}</span><span>${h.pulse} уд/хв</span><span>${String(h.weight).replace(".", ",")} кг</span><span>${String(h.temp).replace(".", ",")} °C</span><span class="pill ${bad.length ? "bad" : "ok"} label-large" style="justify-self:start">${bad.length > 1 ? "Поза нормою: " + bad.length : bad.length ? "Перевірити: " + bad[0] : "У нормі"}</span></div>`;
+    }).join("");
+}
+$("#hCat").addEventListener("change", e => { ex.cat = e.target.value; renderHealth(); });
+$("#hMetrics").addEventListener("change", e => { const inp = e.target.closest(".h-in"); if (!inp) return; ex.cur[inp.dataset.k] = inp.value; renderHealth(); });
+$("#hReset").addEventListener("click", () => { ex.cur = {pulse:"", weight:"", temp:""}; renderHealth(); });
+$("#hSave").addEventListener("click", () => {
+  $$(".h-in").forEach(i => ex.cur[i.dataset.k] = i.value);
+  if (METRICS.some(([k]) => statusOf(k, ex.cur[k]).text === "Введіть число")) { renderHealth(); snack("Заповніть усі три показники"); return; }
+  const num = k => parseFloat(String(ex.cur[k]).replace(",", "."));
+  ex.hist.push({d:"03.12", pulse:num("pulse"), weight:num("weight"), temp:num("temp")}); renderHealth();
+  const bad = METRICS.filter(([k]) => statusOf(k, ex.cur[k]).cls === "bad");
+  snack(bad.length ? `Вимір збережено. Поза нормою: ${bad.map(([, n]) => n.toLowerCase()).join(", ")}` : "Вимір збережено — усі показники в нормі");
+});
+
+$("#updBtn").addEventListener("click", () => snack("Встановлено останню версію 1.4.0"));
+
+const render = {home:renderHome, catalog:renderCatalog, slots:renderSlots, form:renderForm, done:renderDone, states:renderStates, docs:renderDocs, remind:renderRemind, health:renderHealth, about:() => {}};
+$("#screenSel").addEventListener("change", e => go(e.target.value));
+$("#gridToggle").addEventListener("change", e => document.body.classList.toggle("grid", e.target.checked));
+$("#darkToggle").addEventListener("change", e => { document.body.classList.toggle("dark", e.target.checked); if ($("#s-states").classList.contains("active")) renderStates(); });
+$("#resetBtn").addEventListener("click", () => { resetState(); resetExtra(); go("home"); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, textarea, select")) return;
+  if (e.key === "h" || e.key === "р") document.body.classList.toggle("nodev");
+  if (e.key === "g" || e.key === "п") { const t = $("#gridToggle"); t.checked = !t.checked; document.body.classList.toggle("grid", t.checked); }
+  if (e.key === "Escape") closeDlg();
+});
+function fit(){
+  const pad = document.body.classList.contains("nodev") ? 0 : 48;
+  const k = Math.min(1, (window.innerWidth - pad) / 1440);
+  $("#scaler").style.transform = `scale(${k})`;
+  $("#scaler").style.width = 1440 * k + "px"; $("#scaler").style.height = 896 * k + "px";
+}
+window.addEventListener("resize", fit);
+new MutationObserver(fit).observe(document.body, {attributes:true, attributeFilter:["class"]});
+renderSteppers(); fit();
+const startScreen = location.hash.slice(1);
+go(startScreen in render || startScreen in STUBS ? startScreen : "home");
+</script>
+</body>
+</html>

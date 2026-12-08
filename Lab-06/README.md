@@ -1,4 +1,4 @@
-# lab-06 · Компонентний інтерфейс PetPulse та usability-тестування
+# Lab-06 · Компонентний інтерфейс PetPulse та usability-тестування
 
 Практична робота №6 з дисципліни «UI/UX дизайн» (теми 7 і 8) · Велигодська А. С., група 621п · ХАІ, 2026
 
@@ -7,7 +7,9 @@
 ## Структура
 
 ```
-lab-06/
+Lab-06/
+├── prototype/
+│   └── index.html            ← Hi-Fi прототип v1.4.0 з роботи №5 (об’єкт тестування)
 ├── components/
 │   └── index.html            ← бібліотека компонентів (Master Components, Variants, Properties,
 │                                Auto Layout, Figma Issues, i18n/RTL)
@@ -21,9 +23,9 @@ lab-06/
 
 ## Як відкрити
 
-- Бібліотека компонентів: `https://anna-00123.github.io/Pet-Pulse-5/lab-06/components/`
-- Панель модератора: `https://anna-00123.github.io/Pet-Pulse-5/lab-06/usability/moderator.html`
-- Прототип, який тестується (з роботи №5): `https://anna-00123.github.io/Pet-Pulse-5/lab-05/prototype/`
+- Бібліотека компонентів: `https://anna-00123.github.io/Pet-Pulse-6/Lab-06/components/`
+- Панель модератора: `https://anna-00123.github.io/Pet-Pulse-6/Lab-06/usability/moderator.html`
+- Прототип, який тестується (з роботи №5): `https://anna-00123.github.io/Pet-Pulse-6/Lab-06/prototype/`
 
 Усі сторінки працюють локально без встановлення: досить відкрити `index.html` у браузері.
 
