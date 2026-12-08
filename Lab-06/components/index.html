@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetPulse DS · Бібліотека компонентів · lab-06</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+<style>
+/* ===== Design tokens (MD3, seed Teal #006A6A) — ті самі, що в lab-05 ===== */
+:root{
+  --primary:#006A6A; --on-primary:#FFFFFF;
+  --primary-container:#9CF1F0; --on-primary-container:#002020;
+  --secondary:#4A6363; --on-secondary:#FFFFFF;
+  --secondary-container:#CCE8E7; --on-secondary-container:#051F1F;
+  --tertiary:#4B607C; --tertiary-container:#D3E4FF; --on-tertiary-container:#041C35;
+  --error:#BA1A1A; --error-container:#FFDAD6; --on-error-container:#410002;
+  --surface:#F4FBFA; --on-surface:#161D1D; --on-surface-variant:#3F4948;
+  --surface-container-low:#EFF5F4; --surface-container:#E9EFEE; --surface-container-high:#E3E9E8; --surface-container-highest:#DDE4E3;
+  --outline:#6F7979; --outline-variant:#BEC9C8;
+  --inverse-surface:#2B3231; --inverse-on-surface:#ECF2F1; --inverse-primary:#4CDADA;
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-xl:28px; --r-full:999px;
+  --fig-purple:#9747FF; --fig-blue:#0D99FF; --fig-pink:#F24E1E;
+  --canvas:#F5F5F5;
+  font-family: Roboto, "Segoe UI", system-ui, -apple-system, "Noto Sans", "DejaVu Sans", sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--on-surface);font-size:14px;line-height:20px}
+code,.mono{font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+a{color:var(--primary)}
+
+/* ===== Figma-like shell ===== */
+.topbar{position:sticky;}
+body.shot .topbar{display:none}
+.topbar{top:0;z-index:20;display:flex;align-items:center;gap:16px;height:48px;padding:0 16px;background:#2C2C2C;color:#fff}
+.topbar .logo{display:flex;gap:8px;align-items:center;font-weight:500}
+.topbar .logo i{width:24px;height:24px;border-radius:6px;background:var(--primary);display:grid;place-items:center}
+.topbar nav{display:flex;gap:4px;flex-wrap:wrap}
+.topbar nav a{color:#ddd;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:13px}
+.topbar nav a:hover{background:#444;color:#fff}
+.topbar .ver{margin-left:auto;font-size:12px;color:#aaa}
+.page{max-width:1320px;margin:0 auto;padding:24px}
+.frame{background:#fff;border-radius:2px;margin:0 0 32px;padding:32px;box-shadow:0 0 0 1px #E6E6E6}
+.frame-label{font-size:12px;color:#808080;margin:0 0 6px 2px}
+h1{font-size:28px;line-height:36px;margin:0 0 8px;font-weight:500}
+h2{font-size:22px;line-height:28px;margin:0 0 4px;font-weight:500}
+h3{font-size:16px;line-height:24px;margin:24px 0 8px;font-weight:500}
+p.lead{color:var(--on-surface-variant);margin:0 0 20px;max-width:900px}
+.muted{color:var(--on-surface-variant)}
+.small{font-size:12px;line-height:16px}
+
+/* Component set (Figma purple dashed) */
+.cset{position:relative;border:1px dashed var(--fig-purple);border-radius:6px;padding:28px 20px 20px;margin:18px 0 8px}
+.cset>.cname{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;color:var(--fig-purple);font-weight:500;font-size:13px;display:flex;gap:6px;align-items:center}
+.cset>.cname::before{content:"";width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--fig-purple);display:inline-block}
+.vgrid{display:grid;gap:14px 18px;align-items:center}
+.vlabel{font-size:11px;color:#8a8a8a;font-family:"Roboto Mono",monospace;white-space:nowrap}
+.props{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}
+.props th,.props td{text-align:start;padding:6px 8px;border-top:1px solid #eee;vertical-align:top}
+.props th{color:#6b6b6b;font-weight:500;background:#FAFAFA}
+.ptype{display:inline-block;padding:0 6px;border-radius:4px;font-size:11px;font-family:"Roboto Mono",monospace}
+.ptype.variant{background:#F1E9FF;color:#6E2BD9}.ptype.bool{background:#E5F4FF;color:#0A6CB5}.ptype.text{background:#EAF7EE;color:#1B7A3A}.ptype.swap{background:#FFF0E8;color:#B7471B}
+
+/* ===== MD3 components ===== */
+.icon{width:18px;height:18px;flex:none;fill:currentColor}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding-inline:24px;border-radius:var(--r-full);font:500 14px/20px inherit;font-family:inherit;letter-spacing:.1px;border:0;cursor:pointer;white-space:nowrap;isolation:isolate;overflow:hidden}
+.btn.has-icon{padding-inline:16px 24px}
+.btn::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;z-index:-1}
+.btn.filled{background:var(--primary);color:var(--on-primary)}
+.btn.tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
+.btn.outlined{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1px var(--outline)}
+.btn.text{background:transparent;color:var(--primary);padding-inline:12px}
+.btn.s-hover::after{opacity:.08}.btn.filled.s-hover,.btn.tonal.s-hover{box-shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15)}
+.btn.s-focused::after{opacity:.10}.btn.s-focused{outline:3px solid var(--secondary);outline-offset:2px}
+.btn.s-pressed::after{opacity:.10}
+.btn.s-disabled{background:rgba(22,29,29,.12)!important;color:rgba(22,29,29,.38)!important;box-shadow:none!important;cursor:not-allowed}
+.btn.text.s-disabled,.btn.outlined.s-disabled{background:transparent!important}
+.btn.outlined.s-disabled{box-shadow:inset 0 0 0 1px rgba(22,29,29,.12)!important}
+
+.chip{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;padding-inline:16px;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--outline);color:var(--on-surface-variant);font:500 14px/20px inherit;font-family:inherit;background:transparent;white-space:nowrap;cursor:pointer;isolation:isolate;overflow:hidden}
+.chip.has-icon{padding-inline:8px 16px}
+.chip.selected{background:var(--secondary-container);color:var(--on-secondary-container);box-shadow:none}
+.chip.assist{color:var(--on-surface);}
+.chip.assist .icon{color:var(--primary)}
+.chip.slot{width:80px;height:40px;justify-content:center;padding:0;border-radius:var(--r-sm);font-family:"Roboto Mono",monospace}
+.chip.disabled{color:rgba(22,29,29,.38);box-shadow:inset 0 0 0 1px rgba(22,29,29,.12);cursor:not-allowed}
+.chip.slot.disabled{text-decoration:line-through}
+.chip.error{background:var(--error-container);color:var(--on-error-container);box-shadow:inset 0 0 0 2px var(--error)}
+
+.field{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}
+.field .box{position:relative;height:56px;border-radius:var(--r-xs);box-shadow:inset 0 0 0 1px var(--outline);display:flex;align-items:center;padding-inline:16px;color:var(--on-surface);font-size:16px;line-height:24px;background:transparent;min-width:0}
+.field .box .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .box .ph{color:var(--on-surface-variant)}
+.field .lbl{position:absolute;top:-8px;inset-inline-start:12px;padding-inline:4px;background:var(--lbl-bg,#fff);font-size:12px;line-height:16px;color:var(--on-surface-variant);white-space:nowrap}
+.field .sup{font-size:12px;line-height:16px;color:var(--on-surface-variant);padding-inline:16px}
+.field.focused .box{box-shadow:inset 0 0 0 2px var(--primary)}.field.focused .lbl{color:var(--primary)}
+.field.focused .box .val::after{content:"";display:inline-block;width:1px;height:20px;background:var(--primary);vertical-align:middle;margin-inline-start:1px}
+.field.error .box{box-shadow:inset 0 0 0 2px var(--error)}.field.error .lbl,.field.error .sup{color:var(--error)}
+.field.disabled .box{box-shadow:inset 0 0 0 1px rgba(22,29,29,.12);color:rgba(22,29,29,.38)}.field.disabled .lbl,.field.disabled .sup{color:rgba(22,29,29,.38)}
+.field .trail{margin-inline-start:auto;color:var(--error)}
+
+.medrow{display:flex;align-items:center;gap:16px;min-height:56px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--outline-variant)}
+.medrow .cb{width:18px;height:18px;border:2px solid var(--on-surface-variant);border-radius:2px;flex:none;display:grid;place-items:center}
+.medrow.sel{background:var(--secondary-container)}
+.medrow.sel .cb{background:var(--primary);border-color:var(--primary);color:#fff}
+.medrow .name{flex:1 1 0;min-width:0}
+.medrow .name b{display:block;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.medrow .name small{display:block;color:var(--on-surface-variant);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.medrow .dose{flex:0 0 112px;color:var(--on-surface-variant);font-size:13px}
+.medrow .period{flex:0 0 128px;color:var(--on-surface-variant);font-size:13px}
+.medrow .act{flex:0 0 176px;display:flex;justify-content:flex-end}
+.status{display:inline-flex;align-items:center;gap:6px;height:28px;padding-inline:8px 12px;border-radius:var(--r-sm);font-size:12px;font-weight:500;white-space:nowrap}
+.status.issued{background:var(--primary-container);color:var(--on-primary-container)}
+.status.pending{box-shadow:inset 0 0 0 1px var(--outline);color:var(--on-surface-variant);background:#fff}
+.status.overdue{background:var(--error-container);color:var(--on-error-container)}
+
+.scard{display:flex;gap:16px;align-items:center;padding:16px;border-radius:var(--r-md);background:var(--surface-container-highest);min-width:0}
+.scard .ic{width:40px;height:40px;border-radius:var(--r-md);display:grid;place-items:center;flex:none}
+.scard.t-primary .ic{background:var(--primary-container);color:var(--on-primary-container)}
+.scard.t-secondary .ic{background:var(--secondary-container);color:var(--on-secondary-container)}
+.scard.t-tertiary .ic{background:var(--tertiary-container);color:var(--on-tertiary-container)}
+.scard.t-error{background:var(--error-container)}.scard.t-error .ic{background:var(--error);color:#fff}
+.scard .tx{min-width:0}
+.scard .tx small{display:block;font-size:12px;line-height:16px;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .tx b{display:block;font-weight:400;font-size:20px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.nav{display:flex;align-items:center;gap:12px;height:56px;padding-inline:16px 24px;border-radius:var(--r-full);color:var(--on-surface-variant);font-weight:500;width:240px;position:relative;isolation:isolate;overflow:hidden}
+.nav::after{content:"";position:absolute;inset:0;background:var(--on-surface);opacity:0;z-index:-1}
+.nav.s-hover::after{opacity:.08}
+.nav.s-active{background:var(--secondary-container);color:var(--on-secondary-container)}
+.nav .lb{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .badge{flex:none;font-size:12px;min-width:20px;text-align:center}
+
+/* ===== Auto Layout annotations ===== */
+.al{outline:1px dashed var(--fig-pink);outline-offset:-1px;position:relative}
+.tag{position:absolute;top:-9px;inset-inline-start:4px;background:var(--fig-pink);color:#fff;font:500 10px/14px "Roboto Mono",monospace;padding:0 4px;border-radius:3px;white-space:nowrap;z-index:2}
+.tag.fill{background:#14AE5C}.tag.hug{background:var(--fig-blue)}.tag.fixed{background:#F24E1E}.tag.wrap{background:var(--fig-purple)}
+.anatomy .medrow>*:not(.tag){position:relative}
+.anatomy .medrow>*:not(.tag){outline:1px dashed #bbb;outline-offset:2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+.resizer{display:flex;align-items:center;gap:12px;background:#FAFAFA;border:1px solid #eee;border-radius:8px;padding:10px 14px;margin:12px 0;flex-wrap:wrap}
+.resizer input[type=range]{flex:1;min-width:200px;accent-color:var(--fig-blue)}
+.resizer .w{font-family:"Roboto Mono",monospace;min-width:80px}
+.stage{background:var(--canvas);padding:16px;border-radius:8px;overflow:auto}
+.fr{background:var(--surface);border:1px solid var(--fig-blue);position:relative;padding:16px;margin:0 auto 0 0;transition:width .1s}
+.fr::before{content:attr(data-name) " · " attr(data-w);position:absolute;top:-18px;inset-inline-start:0;font:11px "Roboto Mono",monospace;color:var(--fig-blue)}
+
+.issues{display:grid;gap:24px}
+.issue{border:1px solid #eee;border-radius:10px;padding:16px 18px}
+.issue h3{margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.issue .ba{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.issue .col>.cap{font-size:12px;font-weight:500;margin-bottom:18px;display:flex;gap:6px;align-items:center}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500}
+.pill.bad{background:var(--error-container);color:var(--on-error-container)}.pill.good{background:var(--primary-container);color:var(--on-primary-container)}
+.pill.warn{background:#FFE8C2;color:#5A3A00}
+
+/* issue "before" deliberately broken */
+.bad-row{display:flex;align-items:center;gap:16px;min-height:56px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--outline-variant)}
+.bad-row .name{width:150px;flex:none;white-space:nowrap}
+.bad-row .dose{flex:0 0 96px;color:var(--on-surface-variant);font-size:13px;background:rgba(255,255,255,.0)}
+.fixed-btn{width:132px!important;overflow:hidden;justify-content:flex-start!important}
+.cards-fixed{display:flex;gap:16px}
+.cards-fixed>.scard{flex:0 0 300px}
+.cards-fill{display:flex;gap:16px;flex-wrap:wrap}
+.cards-fill>.scard{flex:1 1 220px}
+.nav-abs{position:relative}
+.issue .medrow .period{display:none}.issue .medrow .act{flex:none}
+.issue .medrow .dose{flex-basis:72px}
+.nav-abs .badge{position:absolute;left:196px}
+
+/* i18n */
+.langs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.screen{display:flex;border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;background:var(--surface)}
+.screen .side{width:240px;flex:none;padding:12px;background:var(--surface-container-low);display:flex;flex-direction:column;gap:4px}
+.screen .side .nav{width:auto}
+.screen .main{flex:1 1 0;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:16px;--lbl-bg:var(--surface)}
+.screen .brand{display:flex;gap:10px;align-items:center;font-size:18px;padding:8px 12px 16px}
+.screen .brand i{width:32px;height:32px;border-radius:8px;background:var(--primary);color:#fff;display:grid;place-items:center}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.form{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.list{border:1px solid var(--outline-variant);border-radius:var(--r-md);overflow:hidden}
+.list .medrow:last-child{border-bottom:0}
+.ovf{outline:2px solid var(--error)!important;outline-offset:1px}
+table.res{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}
+table.res th,table.res td{border:1px solid #e5e5e5;padding:6px 8px;text-align:start}
+table.res th{background:#FAFAFA;font-weight:500}
+.ok{color:#1B7A3A;font-weight:500}.no{color:var(--error);font-weight:500}
+[dir=rtl] .flip{transform:scaleX(-1)}
+
+/* Playground */
+.pg{display:grid;grid-template-columns:1fr 300px;gap:0;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden}
+.pg .cv{background:var(--canvas);display:grid;place-items:center;min-height:260px;padding:24px;background-image:radial-gradient(#ddd 1px,transparent 1px);background-size:16px 16px}
+.pg .cv .inst{outline:1px solid var(--fig-purple);outline-offset:4px;max-width:100%}
+.pg .panel{background:#fff;border-inline-start:1px solid #e5e5e5;padding:14px;font-size:12px}
+.pg .panel h4{margin:0 0 10px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center;color:var(--fig-purple)}
+.pg label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.pg select,.pg input[type=text]{font:inherit;padding:4px 6px;border:1px solid #ddd;border-radius:4px;width:150px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{font:500 12px inherit;font-family:inherit;padding:6px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#F1E9FF;border-color:var(--fig-purple);color:#6E2BD9}
+.tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tok{border:1px solid #eee;border-radius:8px;overflow:hidden;font-size:11px}
+.tok i{display:block;height:44px}
+.tok div{padding:6px 8px}
+footer{color:#888;font-size:12px;text-align:center;padding:16px}
+@media (max-width:900px){.issue .ba{grid-template-columns:1fr}.pg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><i><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><use href="#i-paw"/></svg></i> PetPulse DS</div>
+  <nav>
+    <a href="#foundations">Токени</a><a href="#components">Компоненти</a><a href="#playground">Properties</a><a href="#autolayout">Auto Layout</a><a href="#issues">Figma Issue</a><a href="#i18n">i18n / RTL</a>
+  </nav>
+  <span class="ver">lab-06 · v1.4.0 · 2026</span>
+</div>
+
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-paw" viewBox="0 0 24 24"><path d="M4.5 9.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm4.5-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm4.5 3a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17.3 14.9c-.9-1-1.6-1.9-2.4-2.9-.4-.5-.9-1-1.5-1.2l-.4-.1c-.5-.1-1.1-.1-1.6 0l-.4.1c-.6.2-1.1.7-1.5 1.2-.8 1-1.5 1.9-2.4 2.9-1.3 1.3-2.9 2.8-2.6 4.9.3 1 1 2 2.3 2.3.7.1 3-.5 5.2-.5h.1c2.2 0 4.5.6 5.2.5 1.3-.3 2-1.3 2.3-2.3.3-2.1-1.3-3.6-2.6-4.9Z"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><path d="M4.2 19.8a6 6 0 0 1 0-8.5l7-7a6 6 0 0 1 8.5 8.5l-7 7a6 6 0 0 1-8.5 0Zm1.4-1.4a4 4 0 0 0 5.7 0l3-3-5.7-5.7-3 3a4 4 0 0 0 0 5.7Z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V10h14v10Zm-7-7h5v5h-5v-5Z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm2 16H8v-2h8v2Zm0-4H8v-2h8v2Zm-3-5V3.5L18.5 9H13Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2Z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="m12 21.4-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.6L12 21.4Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6-6-6Z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5H7Z"/></symbol>
+</svg>
+
+<div class="page">
+
+<!-- ================= COVER ================= -->
+<div class="frame-label">Frame · Cover</div>
+<section class="frame" id="cover">
+  <h1>PetPulse Design System — бібліотека компонентів</h1>
+  <p class="lead">Практична робота №6 · Частина А (Тема 7). Компонентна система для десктопного застосунку PetPulse v1.4.0, побудована на основі Hi-Fi прототипу з роботи №5 (Material Design 3, seed-колір Teal #006A6A, сітка 1440 × 896, 12 колонок, крок 8 px). Сторінка відтворює структуру файлу Figma: <b>Master Components</b> зібрано у <b>Component Sets</b> з <b>Variants</b>, кожен має <b>Component Properties</b> (Variant / Boolean / Text / Instance swap), а верстка описана правилами <b>Auto Layout</b> (Hug / Fill / Fixed, Wrap).</p>
+  <div class="legend">
+    <span><i style="border:1px dashed var(--fig-purple)"></i>Component set (master + variants)</span>
+    <span><i style="background:var(--fig-blue)"></i>Hug contents</span>
+    <span><i style="background:#14AE5C"></i>Fill container</span>
+    <span><i style="background:#F24E1E"></i>Fixed</span>
+    <span><i style="background:var(--fig-purple)"></i>Wrap</span>
+  </div>
+</section>
+
+<!-- ================= FOUNDATIONS ================= -->
+<div class="frame-label">Frame · 01 Foundations</div>
+<section class="frame" id="foundations">
+  <h2>01 · Токени (Variables)</h2>
+  <p class="lead">Кольори, радіуси й відступи винесено у змінні (Figma Variables, колекції <code>color/light</code>, <code>color/dark</code>, <code>radius</code>, <code>space</code>). Компоненти посилаються лише на змінні, тому зміна теми чи бренду не вимагає редагування master-компонентів.</p>
+  <div class="tokens" id="tokens"></div>
+  <h3>Spacing та radius</h3>
+  <div class="small muted mono">space: 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 &nbsp;|&nbsp; radius: xs 4 · sm 8 · md 12 · xl 28 · full 999 &nbsp;|&nbsp; type: Headline S 24/32 · Title L 22/28 · Title M 16/24 · Body L 16/24 · Body M 14/20 · Label L 14/20</div>
+</section>
+
+<!-- ================= COMPONENTS ================= -->
+<div class="frame-label">Frame · 02 Components</div>
+<section class="frame" id="components">
+  <h2>02 · Master Components та Variants</h2>
+  <p class="lead">Шість component sets покривають усі повторювані елементи екранів D1 «Графік ліків», «Запис до лікаря», «Документи», «Нагадування». Варіанти будуються за осями властивостей (наприклад, <code>Style × State</code> = 4 × 5 = 20 варіантів кнопки), а не окремими копіями.</p>
+  <div id="sets"></div>
+</section>
+
+<!-- ================= PLAYGROUND ================= -->
+<div class="frame-label">Frame · 03 Instance playground</div>
+<section class="frame" id="playground">
+  <h2>03 · Component Properties екземпляра</h2>
+  <p class="lead">Аналог правої панелі Figma для обраного instance: змінюйте Variant, Boolean і Text-властивості — екземпляр оновлюється, не відриваючись від master-компонента (detach не потрібен).</p>
+  <div class="tabs" id="pgTabs"></div>
+  <div class="pg">
+    <div class="cv"><div class="inst" id="pgInst"></div></div>
+    <div class="panel" id="pgPanel"></div>
+  </div>
+</section>
+
+<!-- ================= AUTO LAYOUT ================= -->
+<div class="frame-label">Frame · 04 Auto Layout</div>
+<section class="frame" id="autolayout">
+  <h2>04 · Auto Layout: Hug · Fill · Fixed</h2>
+  <p class="lead">Анатомія ключового компонента <code>MedRow</code> (рядок списку ліків). Горизонтальний Auto Layout, padding 8/16, gap 16, вирівнювання по центру. Колонки дози й періоду мають фіксовану ширину, щоб значення стояли рівно під заголовками списку; назва займає решту місця.</p>
+  <div class="anatomy" id="anatomy" style="max-width:900px;border:1px solid var(--outline-variant);border-radius:12px;overflow:visible;padding-top:12px;background:#fff"></div>
+  <table class="props" style="max-width:900px">
+    <tr><th>Шар</th><th>Ширина</th><th>Висота</th><th>Обґрунтування</th></tr>
+    <tr><td>MedRow (frame)</td><td><span class="ptype text">Fill</span></td><td><span class="ptype bool">Hug</span> (min 56)</td><td>рядок розтягується на всю ширину списку; висота росте при перенесенні назви на 2 рядки</td></tr>
+    <tr><td>Checkbox</td><td><span class="ptype swap">Fixed 18</span></td><td>Fixed 18</td><td>ціль 40 × 40 забезпечується state-layer; розмір не повинен залежати від тексту</td></tr>
+    <tr><td>Name (назва + підпис)</td><td><span class="ptype text">Fill</span> · min 0</td><td>Hug</td><td>єдиний «гумовий» шар; довгий текст обрізається з «…» після 2 рядків</td></tr>
+    <tr><td>Dose / Period</td><td><span class="ptype swap">Fixed 112 / 128</span></td><td>Hug</td><td>табличне вирівнювання колонок між рядками</td></tr>
+    <tr><td>Action → Status</td><td><span class="ptype swap">Fixed 176</span> → <span class="ptype bool">Hug</span></td><td>Fixed 28</td><td>контейнер дії має сталу ширину, тож колонки дози/періоду не «стрибають» між рядками зі статусами різної довжини; сам статус — Hug, притиснутий до правого краю</td></tr>
+  </table>
+
+  <h3>Перевірка ресайзу батьківського фрейму</h3>
+  <p class="muted" style="margin:0">Перетягніть повзунок: ширина фрейму змінюється від мобільного 360 px до робочої ширини 1136 px (12 колонок сітки з роботи №4).</p>
+  <div class="resizer"><b>Ширина фрейму</b><input type="range" id="alW" min="360" max="1136" value="1136" step="8"><span class="w" id="alWv">1136 px</span></div>
+  <div class="stage"><div class="fr" id="alFrame" data-name="D1 / content" data-w="1136"></div></div>
+</section>
+
+<!-- ================= ISSUES ================= -->
+<div class="frame-label">Frame · 05 Figma Issues</div>
+<section class="frame" id="issues">
+  <h2>05 · Розбір типових проблем верстки («Figma Issue»)</h2>
+  <p class="lead">Чотири дефекти, знайдені при перенесенні Hi-Fi екранів роботи №5 у компоненти. Ліворуч — початкова (помилкова) верстка, праворуч — виправлена. Обидві колонки рендеряться з однаковою шириною фрейму, яку задає повзунок.</p>
+  <div class="resizer"><b>Ширина фреймів</b><input type="range" id="isW" min="300" max="620" value="460" step="4"><span class="w" id="isWv">460 px</span>
+    <span class="small muted">Мова:</span><select id="isLang"><option value="uk">Українська</option><option value="de">Deutsch (довгий текст)</option></select></div>
+  <div class="issues" id="issueList"></div>
+</section>
+
+<!-- ================= I18N ================= -->
+<div class="frame-label">Frame · 06 i18n / RTL</div>
+<section class="frame" id="i18n">
+  <h2>06 · Локалізація та RTL (просунутий рівень)</h2>
+  <p class="lead">Екран D1 зібрано тільки з instances бібліотеки. Перемикач мови підставляє рядки з таблиці перекладів; для арабської встановлюється <code>dir="rtl"</code>, а всі відступи компонентів задані логічними властивостями (start/end), тож макет дзеркалиться без окремих варіантів. Таблиця нижче будується автоматично: скрипт перевіряє кожен текстовий шар на переповнення (обрізання без «…» або вихід за межі контейнера).</p>
+  <div class="langs" id="langBtns"></div>
+  <div class="resizer" style="margin-top:0"><b>Ширина екрана</b><input type="range" id="i18W" min="900" max="1200" value="1200" step="10"><span class="w" id="i18Wv">1200 px</span></div>
+  <div id="screenWrap" style="overflow:auto"></div>
+  <table class="res" id="i18nRes"></table>
+</section>
+
+<footer>PetPulse · Велигодська А. С., 621п · UI/UX дизайн, практична робота №6 · ХАІ 2026</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const ic=(id,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+
+/* ---------- tokens ---------- */
+const TOK=[['primary','#006A6A'],['on-primary','#FFFFFF'],['primary-container','#9CF1F0'],['secondary','#4A6363'],['secondary-container','#CCE8E7'],['tertiary','#4B607C'],['tertiary-container','#D3E4FF'],['error','#BA1A1A'],['error-container','#FFDAD6'],['surface','#F4FBFA'],['surface-container-highest','#DDE4E3'],['on-surface','#161D1D'],['on-surface-variant','#3F4948'],['outline','#6F7979'],['outline-variant','#BEC9C8'],['inverse-surface','#2B3231']];
+$('#tokens').innerHTML=TOK.map(([n,v])=>`<div class="tok"><i style="background:${v};${v=='#FFFFFF'?'box-shadow:inset 0 -1px #eee':''}"></i><div><b>color/${n}</b><br><span class="mono">${v}</span></div></div>`).join('');
+
+/* ---------- component renderers (= master components) ---------- */
+const C={
+ Button:p=>`<button class="btn ${p.Style.toLowerCase()} s-${p.State.toLowerCase()} ${p['Show icon']?'has-icon':''}">${p['Show icon']?ic(p.Icon||'plus'):''}<span data-t>${p.Label}</span></button>`,
+ Chip:p=>{const t={Filter:'',Assist:'assist','Time slot':'slot'}[p.Type];const s={Default:'',Selected:'selected',Disabled:'disabled',Error:'error'}[p.State];
+   const lead=p.Type!='Time slot'&&(p['Leading icon']||p.State=='Selected'&&p.Type=='Filter');const icn=p.State=='Selected'&&p.Type=='Filter'?'check':(p.Type=='Assist'?'clock':'paw');
+   return `<span class="chip ${t} ${s} ${lead?'has-icon':''}">${lead?ic(icn):''}<span data-t>${p.Label}</span></span>`},
+ TextField:p=>{const s=p.State.toLowerCase();const showVal=p.State!='Empty';
+   return `<div class="field ${s}" style="width:${p.Width===0?'100%':(p.Width||280)+'px'}"><div class="box">${showVal?`<span class="val" data-t>${p.Value}</span>`:`<span class="ph val">${p.Placeholder||'Почніть вводити…'}</span>`}${p.State=='Error'?`<span class="trail">${ic('alert')}</span>`:''}</div><span class="lbl" data-t>${p.Label}</span>${p['Supporting text']?`<span class="sup" data-t>${p.State=='Error'?(p.Error||'Номер має містити 12 цифр'):p.Support}</span>`:''}</div>`},
+ MedRow:p=>{const st={Pending:`<span class="status pending">${ic('clock')}<span data-t>${p.ActPending||'Позначити видачу'}</span></span>`,Issued:`<span class="status issued">${ic('check')}<span data-t>${p.ActIssued||'Видано'}</span></span>`,Overdue:`<span class="status overdue">${ic('alert')}<span data-t>${p.ActOverdue||'Пропущено'}</span></span>`}[p.Status];
+   return `<div class="medrow ${p.Selected?'sel':''}"><span class="cb">${p.Selected?ic('check','sm'):''}</span><div class="name"><b data-t>${p.Name}</b><small data-t>${p.Dose} · ${p.Time}</small></div><div class="dose" data-t>${p.Dose}</div><div class="period" data-t>${p.Period}</div><div class="act">${st}</div></div>`},
+ StatusCard:p=>`<div class="scard t-${p.Tone.toLowerCase()}" style="${p.Width?'width:'+p.Width+'px':''}"><span class="ic">${ic(p.Icon||'pill')}</span><div class="tx"><small data-t>${p.Title}</small><b data-t>${p.Value}</b></div></div>`,
+ NavItem:p=>`<div class="nav s-${p.State.toLowerCase()}">${ic(p.Icon||'pill')}<span class="lb" data-t>${p.Label}</span>${p.Badge?`<span class="badge">${p.Count}</span>`:''}</div>`
+};
+/* property definitions (Figma Component Properties) */
+const DEF={
+ Button:{Style:['variant',['Filled','Tonal','Outlined','Text']],State:['variant',['Default','Hover','Focused','Pressed','Disabled']],Label:['text','Записатися'],'Show icon':['bool',false],Icon:['swap',['plus','check','cal','bell']]},
+ Chip:{Type:['variant',['Filter','Assist','Time slot']],State:['variant',['Default','Selected','Disabled','Error']],Label:['text','Бублик · коргі'],'Leading icon':['bool',false]},
+ TextField:{State:['variant',['Empty','Focused','Filled','Error','Disabled']],Label:['text','Назва препарату *'],Value:['text','Омега-3 для собак'],'Supporting text':['bool',true],Support:['text','Підказки з каталогу підставлять дозу й період']},
+ MedRow:{Status:['variant',['Pending','Issued','Overdue']],Selected:['bool',false],Name:['text','Вітамін Canina V20'],Dose:['text','1 таблетка'],Period:['text','Щодня'],Time:['text','о 09:00']},
+ StatusCard:{Tone:['variant',['Primary','Secondary','Tertiary','Error']],Title:['text','Прийоми сьогодні'],Value:['text','2 з 5 видано'],Icon:['swap',['pill','bell','cal','heart']]},
+ NavItem:{State:['variant',['Default','Hover','Active']],Label:['text','Нагадування'],Badge:['bool',true],Count:['text','3'],Icon:['swap',['bell','pill','cal','doc','heart']]}
+};
+const defaults=n=>Object.fromEntries(Object.entries(DEF[n]).map(([k,[t,v]])=>[k,t=='variant'||t=='swap'?v[0]:v]));
+const DESC={
+ Button:'Дії: «+ Додати», «Записатися», «Далі», «Назад», «Скасувати». Filled — головна дія екрана (одна на екран), Tonal — другорядна, Outlined/Text — допоміжні.',
+ Chip:'Вибір тварини (Filter), швидкий запис «Сьогодні 11:00» (Assist, висота 40 px за розрахунком Фіттса з роботи №5), слот часу 80 × 40 = 1 колонка сітки (Time slot).',
+ TextField:'Outlined text field MD3 висотою 56 px: форма ліку, дані тварини, документи. Стан Error показує повідомлення під полем.',
+ MedRow:'Рядок списку ліків з чекбоксом масового вибору, дозою, періодом і статусом видачі.',
+ StatusCard:'Картки статусу дня на екрані D1 (3 × 4 колонки).',
+ NavItem:'Пункт navigation drawer 240 px з лічильником (Badge).'
+};
+const ROWS={Button:['Style','State'],Chip:['Type','State'],TextField:[null,'State'],MedRow:['Status','Selected'],StatusCard:[null,'Tone'],NavItem:[null,'State']};
+
+function setHTML(name){
+  const d=DEF[name];const [rk,ck]=ROWS[name];
+  const cols=ck?(d[ck][0]=='bool'?[false,true]:d[ck][1]):[null];
+  const rows=rk?(d[rk][0]=='bool'?[false,true]:d[rk][1]):[null];
+  let g=`<div class="vgrid" style="grid-template-columns:auto repeat(${cols.length},max-content)"><span></span>${cols.map(c=>`<span class="vlabel">${ck}=${c}</span>`).join('')}`;
+  if(name=='MedRow'){g=`<div class="vgrid" style="grid-template-columns:auto 780px">`;
+    rows.forEach(r=>cols.forEach(c=>{const p=defaults(name);p.Status=r;p.Selected=c;g+=`<span class="vlabel">Status=${r}, Selected=${c}</span><div style="border:1px solid var(--outline-variant)">${C.MedRow(p)}</div>`}));
+    g+='</div>';
+    const props=Object.entries(d).map(([k,[t,v]])=>`<tr><td><b>${k}</b></td><td><span class="ptype ${t}">${{variant:'Variant',bool:'Boolean',text:'Text',swap:'Instance swap'}[t]}</span></td><td>${Array.isArray(v)?v.join(' · '):String(v)}</td></tr>`).join('');
+    return `<div class="cset" id="set-${name}"><span class="cname">${name} <span class="small" style="color:#999;font-weight:400">· 6 variants</span></span><p class="small muted" style="margin:0 0 14px">${DESC[name]}</p>${g}<table class="props"><tr><th style="width:150px">Property</th><th style="width:110px">Тип</th><th>Значення / default</th></tr>${props}</table></div>`;}
+  rows.forEach(r=>{g+=`<span class="vlabel">${rk?rk+'='+r:''}</span>`;cols.forEach(c=>{const p=defaults(name);if(rk)p[rk]=r;if(ck)p[ck]=c;
+    if(name=='Chip'&&p.Type=='Time slot')p.Label='11:00';if(name=='Chip'&&p.Type=='Assist')p.Label='Сьогодні 11:00',p['Leading icon']=true;
+    if(name=='TextField'&&p.State=='Error'){p.Label='Телефон власника *';p.Value='+380 67 12';}
+    if(name=='TextField'){p.Width=200}
+    if(name=='StatusCard'){p.Width=240;const m={Primary:['Прийоми сьогодні','2 з 5 видано','pill'],Secondary:['Активні нагадування','3 · о 12:00','bell'],Tertiary:['Наступний візит','Не заплановано','cal'],Error:['Пропущено','1 прийом','alert']}[p.Tone];[p.Title,p.Value,p.Icon]=m}
+    if(name=='Button'&&p.Style=='Text')p.Label='Скасувати';if(name=='Button'&&p.Style=='Outlined')p.Label='Назад';if(name=='Button'&&p.Style=='Tonal')p.Label='Далі';
+    g+=`<div style="${name=='MedRow'?'width:560px;border:1px solid var(--outline-variant)':''}">${C[name](p)}</div>`})});
+  g+='</div>';
+  const props=Object.entries(d).map(([k,[t,v]])=>`<tr><td><b>${k}</b></td><td><span class="ptype ${t}">${{variant:'Variant',bool:'Boolean',text:'Text',swap:'Instance swap'}[t]}</span></td><td>${Array.isArray(v)?v.join(' · '):String(v)}</td></tr>`).join('');
+  const nVar=(rk?rows.length:1)*(ck?cols.length:1);
+  return `<div class="cset" id="set-${name}"><span class="cname">${name} <span class="small" style="color:#999;font-weight:400">· ${nVar} variants</span></span><p class="small muted" style="margin:0 0 14px">${DESC[name]}</p>${g}<table class="props"><tr><th style="width:150px">Property</th><th style="width:110px">Тип</th><th>Значення / default</th></tr>${props}</table></div>`;
+}
+$('#sets').innerHTML=Object.keys(DEF).map(setHTML).join('');
+
+/* ---------- playground ---------- */
+let pgName='MedRow',pgP=defaults('MedRow');
+function pgRender(){
+  $('#pgTabs').innerHTML=Object.keys(DEF).map(n=>`<button aria-pressed="${n==pgName}" data-n="${n}">◇ ${n}</button>`).join('');
+  $('#pgTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{pgName=b.dataset.n;pgP=defaults(pgName);pgRender()});
+  const p={...pgP};if(pgName=='StatusCard')p.Width=300;
+  $('#pgInst').innerHTML=pgName=='MedRow'?`<div style="width:620px;max-width:100%;border:1px solid var(--outline-variant)">${C.MedRow(p)}</div>`:C[pgName](p);
+  $('#pgPanel').innerHTML=`<h4>◇ ${pgName} — instance</h4>`+Object.entries(DEF[pgName]).map(([k,[t,v]])=>{
+    let ctl;if(t=='variant'||t=='swap')ctl=`<select data-k="${k}">${v.map(o=>`<option ${o==pgP[k]?'selected':''}>${o}</option>`).join('')}</select>`;
+    else if(t=='bool')ctl=`<input type="checkbox" data-k="${k}" ${pgP[k]?'checked':''}>`;else ctl=`<input type="text" data-k="${k}" value="${pgP[k]}">`;
+    return `<label><span><span class="ptype ${t}">${t[0].toUpperCase()}</span> ${k}</span>${ctl}</label>`}).join('');
+  $('#pgPanel').querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{pgP[el.dataset.k]=el.type=='checkbox'?el.checked:el.value;const a=document.activeElement&&document.activeElement.dataset.k;pgRender();if(a){const n=$('#pgPanel [data-k="'+a+'"]');if(n&&n.type=='text'){n.focus();n.selectionStart=n.selectionEnd=n.value.length}}});
+}
+pgRender();
+
+/* ---------- auto layout anatomy ---------- */
+$('#anatomy').innerHTML=C.MedRow({...defaults('MedRow'),Name:'Пробіотик ProColin',Dose:'2 мл',Period:'Щодня',Time:'о 12:00'});
+const an=$('#anatomy .medrow');an.classList.add('al');an.insertAdjacentHTML('afterbegin','<span class="tag fill" style="top:-12px">MedRow · W Fill · H Hug · gap 16 · pad 8/16</span>');
+const tags=[['fixed','Fixed 18'],['fill','Fill · min 0'],['fixed','Fixed 112'],['fixed','Fixed 128'],['fixed','Fixed 176 → Hug']];
+[...an.children].filter(e=>!e.classList.contains('tag')).forEach((el,i)=>{el.insertAdjacentHTML('beforeend',`<span class="tag ${tags[i][0]}" style="top:-14px">${tags[i][1]}</span>`)});
+an.style.marginTop='14px';
+
+function alFrame(){
+  const w=+$('#alW').value;$('#alWv').textContent=w+' px';const f=$('#alFrame');f.style.width=w+'px';f.dataset.w=w+' px';
+  const cards=[['Primary','Прийоми сьогодні','2 з 5 видано','pill'],['Secondary','Активні нагадування','3 · наступне о 12:00','bell'],['Tertiary','Наступний візит','Не заплановано','cal']];
+  f.innerHTML=`<div class="al" style="display:flex;flex-direction:column;gap:16px;padding:12px">
+   <span class="tag fill">Content · vertical · gap 16 · Fill</span>
+   <div class="al cards-fill" style="padding-top:10px"><span class="tag wrap">Cards row · horizontal · Wrap · gap 16</span>${cards.map(c=>C.StatusCard({Tone:c[0],Title:c[1],Value:c[2],Icon:c[3]})).join('')}</div>
+   <div class="al form" style="padding-top:10px"><span class="tag wrap">Form row · Wrap</span>
+     <div style="flex:1 1 240px;min-width:0">${C.TextField({State:'Empty',Label:'Назва препарату *',Width:0,'Supporting text':false,Placeholder:'Почніть вводити, напр. «оме»'}).replace('width:0px','width:100%')}</div>
+     <div style="flex:0 0 120px">${C.TextField({State:'Empty',Label:'Доза',Width:120,Placeholder:'1 таблетка'})}</div>
+     <div style="flex:0 0 140px">${C.TextField({State:'Filled',Label:'Період',Width:140,Value:'Сьогодні'})}</div>
+     <div style="padding-top:8px">${C.Button({Style:'Filled',State:'Default',Label:'Додати','Show icon':true,Icon:'plus'})}</div></div>
+   <div class="al list" style="overflow:visible;padding-top:2px"><span class="tag fill">List · Fill</span>
+     ${[['Вітамін Canina V20','1 таблетка','Щодня','о 09:00','Issued'],['Краплі «Барс» від бліх','4 краплі','Раз на місяць','о 10:00','Pending'],['Мазь «Левомеколь»','Тонкий шар','Двічі на день','о 18:00','Pending']].map(r=>C.MedRow({Name:r[0],Dose:r[1],Period:r[2],Time:r[3],Status:r[4],Selected:false})).join('')}</div></div>`;
+  // narrow mode: hide dose/period below 640 (responsive variant)
+  f.querySelectorAll('.medrow .dose,.medrow .period').forEach(e=>e.style.display=w<640?'none':'');
+}
+$('#alW').oninput=alFrame;alFrame();
+
+/* ---------- issues ---------- */
+const ISS={
+ uk:{long:'Пробіотик ProColin для собак дрібних порід із чутливим травленням',act:'Позначити видачу',nav:'Нагадування'},
+ de:{long:'Probiotikum ProColin für kleine Hunderassen mit empfindlicher Verdauung',act:'Als verabreicht markieren',nav:'Erinnerungen'}
+};
+function issues(){
+  const w=+$('#isW').value,L=ISS[$('#isLang').value];$('#isWv').textContent=w+' px';
+  const fr=(name,inner)=>`<div class="fr" data-name="${name}" data-w="${w} px" style="width:${w}px;padding:0;background:#fff;overflow:visible">${inner}</div>`;
+  const cards=[['Primary','Прийоми сьогодні','2 з 5 видано','pill'],['Secondary','Активні нагадування','3 · о 12:00','bell']];
+  const list=[
+   {n:'Issue #1',sev:'Критичний',t:'Довга назва ліку налазить на колонку «Доза»',
+    why:'Текстовий шар назви мав <b>Fixed 150 px</b> і режим тексту «Auto width» — рядок не переноситься й виходить за межі свого шару поверх сусідньої колонки.',
+    fix:'Шар Name → <b>Fill container</b>, min-width 0, Text: «Auto height», <b>Truncate text</b> після 2 рядків; повна назва — у tooltip.',
+    bad:`<div class="bad-row"><span class="cb" style="width:18px;height:18px;border:2px solid var(--on-surface-variant);border-radius:2px;flex:none"></span><span class="name">${L.long}</span><span class="dose">2 мл</span></div>`,
+    good:C.MedRow({Name:L.long,Dose:'2 мл',Period:'Щодня',Time:'о 12:00',Status:'Pending',ActPending:L.act}).replace('class="medrow','class="medrow issue-fixrow')},
+   {n:'Issue #2',sev:'Високий',t:'Кнопка статусу з Fixed шириною обрізає підпис',
+    why:'Кнопка «Позначити видачу» мала <b>Fixed 132 px</b> + Clip content. Український рядок ледь вміщається, німецький («Als verabreicht markieren») обрізається без «…».',
+    fix:'Ширина кнопки → <b>Hug contents</b> + min-width 112 px; рядок не обрізається, вирівнювання правого краю тримає Action-контейнер.',
+    bad:`<div style="padding:16px;display:flex;justify-content:flex-end"><span class="status pending fixed-btn">${ic('clock')}<span>${L.act}</span></span></div>`,
+    good:`<div style="padding:16px;display:flex;justify-content:flex-end"><span class="status pending" style="min-width:112px">${ic('clock')}<span>${L.act}</span></span></div>`},
+   {n:'Issue #3',sev:'Високий',t:'Картки статусу Fixed 300 px дають горизонтальний скрол',
+    why:'Ряд карток — горизонтальний Auto Layout без Wrap, кожна картка <b>Fixed 300 px</b>. При ширині вікна меншій за 3 × 300 + 2 × 16 вміст виходить за межі фрейму.',
+    fix:'Картки → <b>Fill container</b> з min-width 220 px, у батьківського фрейму увімкнено <b>Wrap</b> (Auto Layout 5.0): картки займають рівні частки, а на вузькому екрані переносяться в новий рядок.',
+    bad:`<div style="padding:16px;overflow:visible"><div class="cards-fixed">${cards.map(c=>C.StatusCard({Tone:c[0],Title:c[1],Value:c[2],Icon:c[3]})).join('')}</div></div>`,
+    good:`<div style="padding:16px"><div class="cards-fill">${cards.map(c=>C.StatusCard({Tone:c[0],Title:c[1],Value:c[2],Icon:c[3]})).join('')}</div></div>`},
+   {n:'Issue #4',sev:'Середній',t:'Лічильник у пункті навігації «відʼїжджає» при зміні тексту й RTL',
+    why:'Бейдж «3» був розміщений <b>Absolute position</b> з відступом 196 px від лівого краю. Довший підпис налазить на нього, а в RTL бейдж лишається зліва.',
+    fix:'Пункт — горизонтальний Auto Layout: Icon (Fixed 18) · Label (<b>Fill</b>, truncate) · Badge (<b>Hug</b>). Позиція бейджа визначається потоком, тому коректна для будь-якої мови й напряму.',
+    bad:`<div style="padding:12px"><div class="nav s-active nav-abs" style="width:240px">${ic('bell')}<span style="white-space:nowrap">${L.nav} та контроль ліків</span><span class="badge">3</span></div></div>`,
+    good:`<div style="padding:12px"><div class="nav s-active" style="width:240px">${ic('bell')}<span class="lb">${L.nav} та контроль ліків</span><span class="badge">3</span></div></div>`}
+  ];
+  $('#issueList').innerHTML=list.map(i=>`<div class="issue"><h3>${i.n} · ${i.t} <span class="pill ${i.sev=='Критичний'?'bad':i.sev=='Високий'?'warn':'good'}">${i.sev}</span></h3>
+    <div class="small"><b>Причина:</b> ${i.why}</div><div class="small" style="margin-top:4px"><b>Рішення:</b> ${i.fix}</div>
+    <div class="ba"><div class="col"><div class="cap"><span class="pill bad">До</span> початкова верстка</div><div style="overflow:visible">${fr('before',i.bad)}</div></div>
+    <div class="col"><div class="cap"><span class="pill good">Після</span> виправлено</div>${fr('after',i.good)}</div></div></div>`).join('');
+}
+$('#isW').oninput=issues;$('#isLang').onchange=issues;issues();
+
+/* ---------- i18n ---------- */
+const T={
+ uk:{label:'Українська',dir:'ltr',brand:'PetPulse',nav:['Графік ліків','Запис до лікаря','Документи','Нагадування','Здоровʼя та пульс'],title:'Графік та запис ліків',pets:['Бублик · коргі','Сніжка · кішка','Додати тварину'],
+   cards:[['Прийоми сьогодні','2 з 5 видано'],['Активні нагадування','3 · наступне о 12:00'],['Наступний візит','Не заплановано']],
+   form:['Назва препарату *','Доза','Період','Сьогодні','Додати','Почніть вводити, напр. «оме»'],
+   meds:[['Вітамін Canina V20','1 таблетка','Щодня','о 09:00','Issued'],['Краплі «Барс» від бліх','4 краплі','Раз на місяць','о 10:00','Pending'],['Пробіотик ProColin','2 мл','Щодня','о 12:00','Pending']],
+   st:['Видано','Позначити видачу'],dt:'09:00'},
+ en:{label:'English',dir:'ltr',nav:['Medication schedule','Vet appointment','Documents','Reminders','Health & pulse'],title:'Medication schedule',pets:['Bublyk · corgi','Snizhka · cat','Add pet'],
+   cards:[['Doses today','2 of 5 given'],['Active reminders','3 · next at 12:00'],['Next vet visit','Not scheduled']],
+   form:['Medication name *','Dose','Period','Today','Add','Start typing, e.g. “ome”'],
+   meds:[['Vitamin Canina V20','1 tablet','Daily','at 09:00','Issued'],['“Bars” flea drops','4 drops','Once a month','at 10:00','Pending'],['ProColin probiotic','2 ml','Daily','at 12:00','Pending']],
+   st:['Given','Mark as given']},
+ de:{label:'Deutsch',dir:'ltr',nav:['Medikamentenplan','Tierarzttermin vereinbaren','Dokumente','Erinnerungen','Gesundheit und Puls'],title:'Medikamentenplan und Erfassung',pets:['Bublyk · Corgi','Snizhka · Katze','Haustier hinzufügen'],
+   cards:[['Heutige Medikamentengaben','2 von 5 verabreicht'],['Aktive Erinnerungen','3 · nächste um 12:00'],['Nächster Tierarztbesuch','Nicht geplant']],
+   form:['Name des Medikaments *','Dosierung','Zeitraum','Heute','Hinzufügen','Tippen Sie, z. B. „ome“'],
+   meds:[['Vitamin Canina V20','1 Tablette','Täglich','um 09:00','Issued'],['Flohtropfen „Bars“ gegen Flöhe','4 Tropfen','Einmal im Monat','um 10:00','Pending'],['Probiotikum ProColin','2 ml','Täglich','um 12:00','Pending']],
+   st:['Verabreicht','Als verabreicht markieren']},
+ ar:{label:'العربية (RTL)',dir:'rtl',nav:['جدول الأدوية','موعد الطبيب البيطري','المستندات','التذكيرات','الصحة والنبض'],title:'جدول الأدوية وتسجيلها',pets:['بوبليك · كورجي','سنيجكا · قطة','إضافة حيوان'],
+   cards:[['جرعات اليوم','2 من 5 أُعطيت'],['التذكيرات النشطة','3 · التالي 12:00'],['الزيارة القادمة','غير مجدولة']],
+   form:['اسم الدواء *','الجرعة','الفترة','اليوم','إضافة','ابدأ الكتابة…'],
+   meds:[['فيتامين Canina V20','قرص واحد','يوميًا','09:00','Issued'],['قطرات «Bars» ضد البراغيث','4 قطرات','مرة شهريًا','10:00','Pending'],['بروبيوتيك ProColin','2 مل','يوميًا','12:00','Pending']],
+   st:['أُعطي','تحديد كمُعطى']},
+ ps:{label:'Pseudo +40 %',dir:'ltr'}
+};
+// pseudo-localisation: UA strings, accented & +40 % length
+const pseudo=s=>{const m={а:'á',е:'ё',і:'ї',о:'ó',у:'ў',a:'á',e:'é',i:'í',o:'ó',u:'ú'};const b=[...s].map(c=>m[c]||c).join('');return '['+b+' '+'·'.repeat(Math.ceil(s.length*.4))+']'};
+const deep=(o,f)=>Array.isArray(o)?o.map(x=>deep(x,f)):typeof o=='string'?f(o):o;
+Object.assign(T.ps,Object.fromEntries(['nav','title','pets','cards','form','st'].map(k=>[k,deep(T.uk[k],pseudo)])));
+T.ps.meds=T.uk.meds.map(r=>[pseudo(r[0]),pseudo(r[1]),pseudo(r[2]),r[3],r[4]]);
+let lang='uk';
+function screen(){
+  const L=T[lang],w=+$('#i18W').value;$('#i18Wv').textContent=w+' px';
+  const icons=['pill','cal','doc','bell','heart'];
+  $('#screenWrap').innerHTML=`<div class="screen" dir="${L.dir}" lang="${lang}" style="width:${w}px">
+   <div class="side"><div class="brand"><i>${ic('paw')}</i>PetPulse</div>${L.nav.map((n,i)=>`<div data-c="NavItem">${C.NavItem({State:i==0?'Active':'Default',Label:n,Badge:i==3,Count:'3',Icon:icons[i]})}</div>`).join('')}</div>
+   <div class="main"><div style="font-size:22px;line-height:28px" data-c="Title"><span data-t style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${L.title}</span></div>
+    <div class="row">${C.Chip({Type:'Filter',State:'Selected',Label:L.pets[0]})}${C.Chip({Type:'Filter',State:'Default',Label:L.pets[1]})}${C.Chip({Type:'Filter',State:'Default',Label:L.pets[2],'Leading icon':true}).replace('#i-paw','#i-plus')}</div>
+    <div class="cards-fill" data-c="StatusCard">${L.cards.map((c,i)=>C.StatusCard({Tone:['Primary','Secondary','Tertiary'][i],Title:c[0],Value:c[1],Icon:['pill','bell','cal'][i]})).join('')}</div>
+    <div class="form" data-c="TextField">
+      <div style="flex:1 1 260px;min-width:0">${C.TextField({State:'Empty',Label:L.form[0],Placeholder:L.form[5],'Supporting text':false,Width:0})}</div>
+      <div style="flex:0 0 140px">${C.TextField({State:'Empty',Label:L.form[1],Width:140,Placeholder:'—'})}</div>
+      <div style="flex:0 0 150px">${C.TextField({State:'Filled',Label:L.form[2],Value:L.form[3],Width:150})}</div>
+      <div style="padding-top:8px" data-c="Button">${C.Button({Style:'Filled',State:'Default',Label:L.form[4],'Show icon':true,Icon:'plus'})}</div></div>
+    <div class="list" data-c="MedRow">${L.meds.map(m=>C.MedRow({Name:m[0],Dose:m[1],Period:m[2],Time:m[3],Status:m[4],Selected:false,ActIssued:L.st[0],ActPending:L.st[1]})).join('')}</div>
+   </div></div>`;
+  check();
+}
+const RES={};
+function check(){
+  const root=$('#screenWrap');let bad=new Set();
+  root.querySelectorAll('.ovf').forEach(e=>e.classList.remove('ovf'));
+  root.querySelectorAll('[data-t]').forEach(el=>{
+    const cs=getComputedStyle(el);const ellip=cs.textOverflow=='ellipsis'||cs.webkitLineClamp!='none';
+    const clipped=el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1;
+    // container overflow: element leaves its component box
+    const comp=el.closest('.btn,.chip,.status,.scard,.field,.medrow,.nav,[data-c]');
+    const r=el.getBoundingClientRect(),cr=comp.getBoundingClientRect();
+    const out=r.right>cr.right+1||r.left<cr.left-1;
+    const truncated=clipped&&ellip;
+    if(out||(clipped&&!ellip)){el.classList.add('ovf');bad.add(el.closest('[data-c]')?.dataset.c||'?')}
+    else if(truncated){el.dataset.trunc=1;bad.add('~'+(el.closest('[data-c]')?.dataset.c||'?'))}
+  });
+  RES[lang]=bad;render();
+}
+function render(){
+  const comps=['NavItem','Title','StatusCard','TextField','Button','MedRow'];
+  const cell=(l,c)=>{const s=RES[l];if(!s)return '<td class="muted">—</td>';if(s.has(c))return '<td class="no">✗ переповнення</td>';if(s.has('~'+c))return '<td style="color:#8a5a00">… обрізано (контрольовано)</td>';return '<td class="ok">✓ OK</td>'};
+  $('#i18nRes').innerHTML=`<tr><th>Компонент</th>${Object.keys(T).map(l=>`<th>${T[l].label}</th>`).join('')}</tr>`+comps.map(c=>`<tr><td>${c}</td>${Object.keys(T).map(l=>cell(l,c)).join('')}</tr>`).join('')
+   +`<tr><td colspan="${Object.keys(T).length+1}" class="small muted">Ширина екрана для перевірки: ${$('#i18W').value} px. «✓» — текст вміщується; «… обрізано» — спрацювало передбачене правило Truncate (повний текст доступний у tooltip); «✗» — текст виходить за межі шару. Таблиця заповнюється під час перемикання мов.</td></tr>`;
+}
+$('#langBtns').innerHTML=Object.keys(T).map(l=>`<button class="btn ${l==lang?'filled':'outlined'}" data-l="${l}" style="height:32px;padding-inline:14px">${T[l].label}</button>`).join('');
+$('#langBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;$('#langBtns').querySelectorAll('button').forEach(x=>{x.className='btn '+(x.dataset.l==lang?'filled':'outlined')});screen()});
+$('#i18W').oninput=()=>{for(const k in RES)delete RES[k];const cur=lang;Object.keys(T).forEach(l=>{lang=l;screen()});lang=cur;screen()};
+// run all languages once so the results table is complete
+Object.keys(T).forEach(l=>{lang=l;screen()});lang='uk';screen();
+window.__setLang=l=>{lang=l;$('#langBtns').querySelectorAll('button').forEach(x=>{x.className='btn '+(x.dataset.l==lang?'filled':'outlined')});screen()};
+</script>
+</body>
+</html>

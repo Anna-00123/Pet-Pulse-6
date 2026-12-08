@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetPulse · Usability-тест · панель модератора</title>
+<style>
+:root{--p:#006A6A;--pc:#9CF1F0;--sc:#CCE8E7;--s:#F4FBFA;--on:#161D1D;--v:#3F4948;--o:#6F7979;--ov:#BEC9C8;--e:#BA1A1A;--ec:#FFDAD6;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--s);color:var(--on);font-size:14px}
+header{background:var(--p);color:#fff;padding:14px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;font-weight:500;margin:0}header .sp{flex:1}
+button{font:500 14px inherit;font-family:inherit;border-radius:999px;border:0;height:36px;padding:0 16px;cursor:pointer;background:var(--sc);color:#051F1F}
+button.f{background:var(--p);color:#fff}button.o{background:transparent;box-shadow:inset 0 0 0 1px var(--o);color:var(--p)}
+header button{background:#ffffff22;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button[aria-pressed=true]{background:var(--p);color:#fff}
+.card{background:#fff;border:1px solid var(--ov);border-radius:12px;padding:16px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 8px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.task .sc{color:var(--v);margin:4px 0 10px}
+.timer{font:500 32px/40px "Roboto Mono",ui-monospace,monospace;margin:6px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+label{display:inline-flex;gap:6px;align-items:center}
+textarea,input[type=text],input[type=number],select{font:inherit;border:1px solid var(--o);border-radius:4px;padding:6px 8px}
+textarea{width:100%;min-height:60px}
+.res label{padding:4px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--ov)}
+.res input:checked+span{font-weight:600}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3e9e8;padding:6px 8px;text-align:start;vertical-align:top}th{background:#EFF5F4;font-weight:500}
+.sus td.c{text-align:center}
+.big{font-size:28px;font-weight:500}.muted{color:var(--v)}.small{font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:#EFF5F4;border-radius:12px;padding:12px 16px}
+.bar{height:14px;background:var(--p);border-radius:4px}
+.hint{background:#FFF8E1;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<header><h1>PetPulse v1.4.0 · Usability-тест (Think Aloud) · панель модератора</h1><span class="sp"></span>
+<select id="resp" style="background:#fff"></select><button id="addR">+ респондент</button><button id="exCsv">Експорт CSV</button><button id="exJson">Експорт JSON</button><button id="imJson">Імпорт JSON</button></header>
+<main>
+<div class="hint small"><b>Як користуватися:</b> оберіть респондента, натисніть «Старт» у момент, коли респондент дочитав завдання, і «Стоп», коли досягнуто критерію успіху (або він здався). Позначте результат, помилки та SEQ, запишіть цитати «мислення вголос». Після трьох завдань заповніть SUS. Дані зберігаються в браузері; наприкінці експортуйте CSV — його стовпці збігаються з аркушем «Протокол» у <code>usability_metrics.xlsx</code>.</div>
+<div class="tabs" id="tabs"></div>
+<section id="v-profile"></section>
+<section id="v-tasks"></section>
+<section id="v-sus"></section>
+<section id="v-sum"></section>
+</main>
+<input type="file" id="file" accept=".json" hidden>
+<script>
+const TASKS=[
+ {id:'T1',title:'Додати лік',text:'Бублику призначили «Омега-3»: 1 капсула щодня. Додайте цей лік до графіка.',ok:'У списку з’явився рядок «Омега-3 для собак · 1 капсула · Щодня»',spec:30},
+ {id:'T2',title:'Запис до ветеринара',text:'Запишіть Бублика до клініки «Добрий лікар» на найближчий вільний час сьогодні.',ok:'Відкрито підтвердження: «Добрий лікар», сьогодні, 11:00',spec:35},
+ {id:'T3',title:'Термін сертифіката',text:'Дізнайтеся, до якої дати дійсний сертифікат вакцинації Бублика.',ok:'Названо дату 15.06.2027',spec:20}];
+const SUSQ=['Я думаю, що хотів(-ла) би регулярно користуватися PetPulse','Застосунок здався мені надмірно складним','Мені було легко користуватися застосунком','Мені знадобилася б допомога фахівця, щоб користуватися застосунком','Функції застосунку добре узгоджені між собою','У застосунку забагато неузгодженостей','Більшість людей дуже швидко навчаться користуватися застосунком','Застосунок здався мені незручним і громіздким','Я почувався(-лася) впевнено, працюючи із застосунком','Мені довелося багато чого вивчити, перш ніж почати працювати'];
+const SEQ_SPEC=5.5,Z=1.96;
+const blank=id=>({id,profile:{age:'',role:'',exp:'',device:''},tasks:Object.fromEntries(TASKS.map(t=>[t.id,{time:null,res:null,hint:false,err:0,seq:null,notes:''}])),sus:Array(10).fill(null)});
+let S;try{S=JSON.parse(localStorage.getItem('pp-ut'))}catch(e){}
+if(!S)S={cur:'R1',resp:[blank('R1'),blank('R2'),blank('R3')]};
+const save=()=>{try{localStorage.setItem('pp-ut',JSON.stringify(S))}catch(e){}};
+const R=()=>S.resp.find(r=>r.id==S.cur);
+let view='tasks',timers={};
+const $=s=>document.querySelector(s);
+
+function head(){
+  $('#resp').innerHTML=S.resp.map(r=>`<option ${r.id==S.cur?'selected':''}>${r.id}</option>`).join('');
+  const V={profile:'Профіль респондента',tasks:'Завдання',sus:'Анкета SUS',sum:'Підсумок і метрики'};
+  $('#tabs').innerHTML=Object.entries(V).map(([k,v])=>`<button aria-pressed="${k==view}" data-v="${k}">${v}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
+  ['profile','tasks','sus','sum'].forEach(k=>$('#v-'+k).style.display=k==view?'':'none');
+}
+function draw(){head();({profile:dProfile,tasks:dTasks,sus:dSus,sum:dSum})[view]()}
+function dProfile(){const p=R().profile;
+  $('#v-profile').innerHTML=`<div class="card"><h2>${S.cur} · профіль</h2>
+  ${[['age','Вік'],['role','Хто (напр. студентка 2 курсу, власниця кота)'],['exp','Досвід з подібними застосунками'],['device','Пристрій / браузер']].map(([k,l])=>`<div class="row"><label style="width:340px">${l}</label><input type="text" data-k="${k}" value="${p[k]||''}" style="flex:1"></div>`).join('')}
+  <p class="small muted">Перед стартом прочитайте вступ зі сценарію модератора (test-plan.md, розд. 6) і отримайте згоду на запис екрана та голосу.</p></div>`;
+  $('#v-profile').querySelectorAll('input').forEach(i=>i.oninput=()=>{p[i.dataset.k]=i.value;save()});
+}
+const fmt=s=>s==null?'—':s.toFixed(1)+' с';
+function dTasks(){const r=R();
+  $('#v-tasks').innerHTML=`<div class="grid">${TASKS.map(t=>{const d=r.tasks[t.id];return `<div class="card task" data-t="${t.id}"><h2>${t.id} · ${t.title}</h2><div class="sc">«${t.text}»</div><div class="small muted">Критерій успіху: ${t.ok} · ціль ≤ ${t.spec} с</div>
+   <div class="timer" id="tm-${t.id}">${fmt(d.time)}</div>
+   <div class="row"><button class="f" data-a="start">Старт</button><button class="o" data-a="stop">Стоп</button><button class="o" data-a="reset">Скинути</button></div>
+   <div class="row res">${[[1,'Виконав самостійно'],[0,'Не виконав']].map(([v,l])=>`<label><input type="radio" name="res-${t.id}" value="${v}" ${d.res===v?'checked':''}><span>${l}</span></label>`).join('')}
+   <label><input type="checkbox" data-f="hint" ${d.hint?'checked':''}><span>Була підказка</span></label></div>
+   <div class="row"><label>Помилки <input type="number" min="0" data-f="err" value="${d.err}" style="width:64px"></label>
+   <label>SEQ «Наскільки легким було завдання?» <select data-f="seq"><option value="">—</option>${[1,2,3,4,5,6,7].map(v=>`<option ${d.seq==v?'selected':''}>${v}</option>`).join('')}</select></label></div>
+   <textarea data-f="notes" placeholder="Цитати Think Aloud, де зупинився, що шукав…">${d.notes||''}</textarea></div>`}).join('')}</div>`;
+  $('#v-tasks').querySelectorAll('.task').forEach(card=>{const id=card.dataset.t,d=r.tasks[id];
+    card.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+      if(a=='start'){clearInterval(timers[id]);const t0=performance.now()-(d.time||0)*1000;timers[id]=setInterval(()=>{d.time=(performance.now()-t0)/1000;$('#tm-'+id).textContent=fmt(d.time)},100)}
+      if(a=='stop'){clearInterval(timers[id]);save()}
+      if(a=='reset'){clearInterval(timers[id]);d.time=null;$('#tm-'+id).textContent=fmt(null);save()}});
+    card.querySelectorAll('input[type=radio]').forEach(i=>i.onchange=()=>{d.res=+i.value;save()});
+    card.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{const f=i.dataset.f;d[f]=f=='hint'?i.checked:f=='err'?+i.value:f=='seq'?(i.value?+i.value:null):i.value;if(f=='hint'&&i.checked){d.res=0;card.querySelector('input[value="0"]').checked=true}save()});
+  });
+}
+function susScore(a){if(a.some(v=>v==null))return null;let s=0;a.forEach((v,i)=>s+=i%2==0?v-1:5-v);return s*2.5}
+function dSus(){const r=R();
+  $('#v-sus').innerHTML=`<div class="card sus"><h2>${S.cur} · System Usability Scale</h2><p class="small muted">1 — категорично не згоден(-на), 5 — повністю згоден(-на). Респондент заповнює сам, модератор не коментує.</p>
+  <table><tr><th>№</th><th>Твердження</th>${[1,2,3,4,5].map(v=>`<th class="c">${v}</th>`).join('')}</tr>
+  ${SUSQ.map((q,i)=>`<tr><td>${i+1}</td><td>${q}</td>${[1,2,3,4,5].map(v=>`<td class="c"><input type="radio" name="q${i}" value="${v}" ${r.sus[i]==v?'checked':''}></td>`).join('')}</tr>`).join('')}</table>
+  <p>Бал SUS: <b id="susv">${susScore(r.sus)??'— (заповніть усі 10)'}</b></p></div>`;
+  $('#v-sus').querySelectorAll('input').forEach(i=>i.onchange=()=>{r.sus[+i.name.slice(1)]=+i.value;save();$('#susv').textContent=susScore(r.sus)??'— (заповніть усі 10)'});
+}
+// ---- statistics ----
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+const T95={1:12.706,2:4.303,3:3.182,4:2.776,5:2.571,6:2.447,7:2.365,8:2.306,9:2.262,10:2.228};
+const phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+function stats(){
+  const out=TASKS.map(t=>{const rows=S.resp.map(r=>r.tasks[t.id]);const att=rows.filter(d=>d.res!=null);const x=att.filter(d=>d.res==1&&!d.hint).length,n=att.length;
+    const times=rows.filter(d=>d.time>0).map(d=>d.time),ln=times.map(Math.log);const seq=rows.filter(d=>d.seq).map(d=>d.seq);
+    const padj=n?(x+Z*Z/2)/(n+Z*Z):null,hw=n?Z*Math.sqrt(padj*(1-padj)/(n+Z*Z)):null;
+    const ml=ln.length?mean(ln):null,sl=sd(ln),tq=T95[ln.length-1];
+    const geo=ml!=null?Math.exp(ml):null;const ptime=sl?phi((Math.log(t.spec)-ml)/sl):null;
+    const sm=seq.length?mean(seq):null,ss=sd(seq);const psat=sm==null?null:ss?phi((sm-SEQ_SPEC)/ss):(sm>=SEQ_SPEC?1:0);
+    const cr=n?x/n:null;const sum=[cr,ptime,psat].every(v=>v!=null)?(cr+ptime+psat)/3:null;
+    return {t,n,x,cr,lo:n?Math.max(0,padj-hw):null,hi:n?Math.min(1,padj+hw):null,am:times.length?mean(times):null,geo,
+      tlo:sl&&tq?Math.exp(ml-tq*sl/Math.sqrt(ln.length)):null,thi:sl&&tq?Math.exp(ml+tq*sl/Math.sqrt(ln.length)):null,ptime,sm,psat,err:n?mean(att.map(d=>d.err||0)):null,sum}});
+  const sus=S.resp.map(r=>susScore(r.sus)).filter(v=>v!=null);const sm=sus.length?mean(sus):null,ss=sd(sus),tq=T95[sus.length-1];
+  return {out,sus,sm,slo:ss&&tq?Math.max(0,sm-tq*ss/Math.sqrt(sus.length)):null,shi:ss&&tq?Math.min(100,sm+tq*ss/Math.sqrt(sus.length)):null};
+}
+const pc=v=>v==null?'—':(v*100).toFixed(1)+' %',n1=v=>v==null?'—':v.toFixed(1);
+function grade(s){return s==null?'—':s>=80.3?'A (Excellent)':s>=68?'B–C (вище середнього)':s>=51?'D (нижче норми)':'F (Poor)'}
+function dSum(){const st=stats();const all=st.out.reduce((a,o)=>({n:a.n+o.n,x:a.x+o.x}),{n:0,x:0});
+  const sums=st.out.map(o=>o.sum).filter(v=>v!=null);
+  $('#v-sum').innerHTML=`<div class="kpis">
+   <div class="kpi"><div class="small muted">Completion Rate (усі спроби)</div><div class="big">${all.n?pc(all.x/all.n):'—'}</div><div class="small">${all.x} з ${all.n} самостійно</div></div>
+   <div class="kpi"><div class="small muted">SUS (n = ${st.sus.length})</div><div class="big">${n1(st.sm)}</div><div class="small">95 % ДІ ${n1(st.slo)} – ${n1(st.shi)} · ${grade(st.sm)}</div></div>
+   <div class="kpi"><div class="small muted">SUM (середнє за завданнями)</div><div class="big">${sums.length?pc(mean(sums)):'—'}</div><div class="small">Sauro & Kindlund, 3 компоненти</div></div></div>
+  <div class="card" style="margin-top:16px"><h2>Метрики за завданнями</h2><table>
+   <tr><th>Метрика</th>${st.out.map(o=>`<th>${o.t.id} · ${o.t.title}</th>`).join('')}</tr>
+   <tr><td>Completion Rate (x/n)</td>${st.out.map(o=>`<td><b>${pc(o.cr)}</b> (${o.x}/${o.n})<div class="bar" style="width:${(o.cr||0)*100}%"></div></td>`).join('')}</tr>
+   <tr><td>CR 95 % ДІ (Adjusted Wald)</td>${st.out.map(o=>`<td>${pc(o.lo)} – ${pc(o.hi)}</td>`).join('')}</tr>
+   <tr><td>Time on Task, середнє арифм.</td>${st.out.map(o=>`<td>${n1(o.am)} с</td>`).join('')}</tr>
+   <tr><td>Time on Task, геометр. середнє [95 % ДІ]</td>${st.out.map(o=>`<td><b>${n1(o.geo)} с</b> [${n1(o.tlo)} – ${n1(o.thi)}]</td>`).join('')}</tr>
+   <tr><td>Ціль / частка ≤ цілі</td>${st.out.map(o=>`<td>${o.t.spec} с / ${pc(o.ptime)}</td>`).join('')}</tr>
+   <tr><td>SEQ середнє / частка ≥ ${SEQ_SPEC}</td>${st.out.map(o=>`<td>${o.sm==null?'—':o.sm.toFixed(2)} / ${pc(o.psat)}</td>`).join('')}</tr>
+   <tr><td>Помилок на спробу</td>${st.out.map(o=>`<td>${o.err==null?'—':o.err.toFixed(2)}</td>`).join('')}</tr>
+   <tr><td><b>SUM</b></td>${st.out.map(o=>`<td><b>${pc(o.sum)}</b></td>`).join('')}</tr></table>
+   <p class="small muted">Ті самі формули, що й у usability_metrics.xlsx. Виконання з підказкою зараховується як неуспіх.</p></div>
+  <div class="card"><h2>Нотатки Think Aloud</h2><table><tr><th>Респ.</th><th>Завд.</th><th>Час</th><th>Результат</th><th>Нотатки</th></tr>
+   ${S.resp.flatMap(r=>TASKS.map(t=>{const d=r.tasks[t.id];return `<tr><td>${r.id}</td><td>${t.id}</td><td>${fmt(d.time)}</td><td>${d.res==null?'—':d.res&&!d.hint?'✓':'✗'}${d.hint?' (підказка)':''}</td><td>${d.notes||''}</td></tr>`})).join('')}</table></div>`;
+}
+function csv(){const H=['Респондент','Завдання','Час, с','Результат (1/0)','Підказка модератора','Помилки','SEQ (1–7)','Нотатки Think Aloud'];
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=S.resp.flatMap(r=>TASKS.map(t=>{const d=r.tasks[t.id];return [r.id,t.id,d.time==null?'':d.time.toFixed(1),d.res==null?'':(d.res&&!d.hint?1:0),d.hint?'так':'ні',d.err,d.seq??'',d.notes]}));
+  const sus=S.resp.map(r=>[r.id,...r.sus.map(v=>v??''),susScore(r.sus)??'']);
+  return '﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\n')+'\n\nSUS\n'+[['Респондент',...SUSQ.map((_,i)=>'Q'+(i+1)),'Бал'],...sus].map(r=>r.map(q).join(',')).join('\n');}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$('#exCsv').onclick=()=>dl('petpulse_usability_protocol.csv',csv(),'text/csv');
+$('#exJson').onclick=()=>dl('petpulse_usability.json',JSON.stringify(S,null,2),'application/json');
+$('#imJson').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{S=JSON.parse(t);save();draw()}catch(err){alert('Невірний файл')}})};
+$('#resp').onchange=e=>{S.cur=e.target.value;save();draw()};
+$('#addR').onclick=()=>{const id='R'+(S.resp.length+1);S.resp.push(blank(id));S.cur=id;save();draw()};
+window.__load=d=>{S=d;draw()};window.__view=v=>{view=v;draw()};
+draw();
+</script>
+</body>
+</html>
