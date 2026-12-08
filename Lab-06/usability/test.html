@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetPulse · Тест зручності (5 хвилин)</title>
+<style>
+:root{--p:#006A6A;--pc:#9CF1F0;--sc:#CCE8E7;--s:#F4FBFA;--on:#161D1D;--v:#3F4948;--o:#6F7979;--ov:#BEC9C8;--e:#BA1A1A;--ec:#FFDAD6;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--s);color:var(--on);font-size:16px;line-height:24px}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px}
+h1{font-size:26px;line-height:34px;font-weight:500;margin:0 0 12px}h2{font-size:20px;font-weight:500;margin:0 0 12px}
+.card{background:#fff;border:1px solid var(--ov);border-radius:16px;padding:24px;margin-bottom:16px}
+.muted{color:var(--v)}.small{font-size:13px;line-height:18px}
+button{font:500 15px inherit;font-family:inherit;border:0;border-radius:999px;height:44px;padding:0 24px;cursor:pointer;background:var(--p);color:#fff}
+button.o{background:transparent;color:var(--p);box-shadow:inset 0 0 0 1px var(--o)}
+button.bad{background:transparent;color:var(--e);box-shadow:inset 0 0 0 1px var(--e)}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=text]{font:inherit;width:100%;height:48px;border:1px solid var(--o);border-radius:6px;padding:0 12px}
+textarea{font:inherit;width:100%;min-height:80px;border:1px solid var(--o);border-radius:6px;padding:10px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.scale{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.scale button{width:46px;padding:0;background:#fff;color:var(--on);box-shadow:inset 0 0 0 1px var(--o)}
+.scale button.on{background:var(--p);color:#fff;box-shadow:none}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--v);max-width:330px}
+.q{padding:14px 0;border-top:1px solid #e3e9e8}.q:first-of-type{border-top:0}
+.task{font-size:19px;line-height:28px;background:var(--sc);border-radius:12px;padding:16px 18px;margin:12px 0 16px}
+#bar{position:fixed;inset:0 0 auto 0;height:64px;background:var(--p);color:#fff;display:none;align-items:center;gap:14px;padding:0 16px;z-index:5}
+#bar .t{flex:1;font-size:16px;line-height:20px}
+#bar button{height:40px;background:#fff;color:var(--p)}
+#bar button.bad{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px #fff}
+#bar .clock{font:500 18px "Roboto Mono",monospace;min-width:64px;text-align:right}
+#proto{position:fixed;top:64px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 64px);border:0;display:none;background:#C9D2D1}
+pre{white-space:pre-wrap;background:#EFF5F4;border-radius:10px;padding:14px;font-size:14px;line-height:20px}
+.ok{color:#1B7A3A}.prog{display:flex;gap:6px;margin-bottom:16px}.prog i{flex:1;height:6px;border-radius:3px;background:#DDE4E3}.prog i.on{background:var(--p)}
+</style>
+</head>
+<body>
+<div id="bar"><div class="t"><b id="barN"></b> <span id="barT"></span></div><span class="clock" id="clock">0 с</span><button class="bad" id="giveUp">Не виходить</button><button id="doneBtn">Готово ✓</button></div>
+<iframe id="proto" title="Прототип PetPulse"></iframe>
+<div class="wrap" id="app"></div>
+
+<script>
+const PROTO = '../prototype/index.html';
+const TASKS = [
+ {id:'T1', text:'Песику Бублику лікар призначив «Омега-3»: 1 капсула щодня. Додайте цей лік до графіка ліків.'},
+ {id:'T2', text:'Запишіть Бублика до клініки «Добрий лікар» на найближчий вільний час сьогодні (дійдіть до підтвердження запису).'},
+ {id:'T3', text:'Дізнайтеся, до якої дати дійсний сертифікат вакцинації Бублика.', ask:true}
+];
+const SUS = ['Я думаю, що хотів(-ла) би регулярно користуватися цим застосунком','Застосунок здався мені надмірно складним','Мені було легко користуватися застосунком','Мені знадобилася б допомога фахівця, щоб ним користуватися','Функції застосунку добре узгоджені між собою','У застосунку забагато неузгодженостей','Більшість людей дуже швидко навчаться ним користуватися','Застосунок здався мені незручним і громіздким','Я почувався(-лася) впевнено, працюючи з ним','Мені довелося багато чого вивчити, перш ніж почати працювати'];
+const R = {age:'', who:'', tasks:[], sus:Array(10).fill(null), comment:''};
+let ti = 0, t0 = 0, tick = null;
+const app = document.getElementById('app'), fr = document.getElementById('proto'), bar = document.getElementById('bar');
+const prog = n => `<div class="prog">${[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+
+function intro(){
+  app.innerHTML = `<div class="card"><h1>Допоможіть перевірити застосунок 🐾</h1>
+  <p>Це навчальний тест застосунку <b>PetPulse</b> для догляду за домашніми улюбленцями. Перевіряємо <b>не вас, а застосунок</b>: якщо щось не виходить, це проблема дизайну.</p>
+  <p>Буде <b>3 коротких завдання</b> і анкета з 10 питань — разом близько 5 хвилин. Час виконання завдань записується автоматично. Краще проходити на комп’ютері або ноутбуці.</p>
+  <p class="muted small">Жодних персональних даних не збирається: лише час, результат і ваші оцінки.</p>
+  <div class="row" style="margin-top:8px"><div style="flex:1;min-width:200px"><label class="small muted">Ваш вік</label><input type="text" id="age" inputmode="numeric" placeholder="напр. 19"></div>
+  <div style="flex:2;min-width:240px"><label class="small muted">Хто ви (необов’язково)</label><input type="text" id="who" placeholder="напр. студентка, є кіт"></div></div>
+  <div style="margin-top:20px"><button id="go">Почати</button></div></div>`;
+  document.getElementById('go').onclick = () => { R.age = document.getElementById('age').value.trim(); R.who = document.getElementById('who').value.trim(); taskIntro(); };
+}
+
+function taskIntro(){
+  const t = TASKS[ti];
+  app.style.display = ''; fr.style.display = 'none'; bar.style.display = 'none';
+  app.innerHTML = `<div class="card">${prog(ti)}<h2>Завдання ${ti+1} з 3</h2><div class="task">${t.text}</div>
+  <p class="muted small">Після натискання «Почати» відкриється застосунок, а вгорі буде це завдання. Коли впораєтеся — натисніть <b>«Готово ✓»</b>. Якщо не виходить — <b>«Не виходить»</b>, це теж нормальний результат.</p>
+  <button id="start">Почати завдання</button></div>`;
+  document.getElementById('start').onclick = startTask;
+}
+
+function startTask(){
+  const t = TASKS[ti];
+  document.getElementById('barN').textContent = `Завдання ${ti+1}/3:`;
+  document.getElementById('barT').textContent = t.text;
+  app.style.display = 'none'; bar.style.display = 'flex'; fr.style.display = 'block';
+  fr.onload = () => { try { fr.contentDocument.body.classList.add('nodev'); } catch(e){} t0 = performance.now(); };
+  fr.src = PROTO + '?r=' + Date.now() + '#home';
+  clearInterval(tick); t0 = performance.now();
+  tick = setInterval(() => document.getElementById('clock').textContent = Math.round((performance.now()-t0)/1000) + ' с', 500);
+}
+
+function autoCheck(id){
+  try {
+    const d = fr.contentDocument;
+    if (id === 'T1') return /омега-3/i.test(d.getElementById('medList').innerText);
+    if (id === 'T2') { const s = d.getElementById('s-done'); return s.classList.contains('active') && /Добрий лікар/.test(d.getElementById('sum5').innerText) && /11:00/.test(d.getElementById('sum5').innerText); }
+  } catch(e){}
+  return null;
+}
+
+function finishTask(gaveUp){
+  const time = (performance.now() - t0) / 1000; clearInterval(tick);
+  const t = TASKS[ti];
+  bar.style.display = 'none'; fr.style.display = 'none'; app.style.display = '';
+  const rec = {id:t.id, time:+time.toFixed(1), gaveUp, ok:gaveUp ? 0 : null, seq:null, answer:''};
+  if (!gaveUp && !t.ask) rec.ok = autoCheck(t.id) ? 1 : 0;
+  R.tasks[ti] = rec;
+  app.innerHTML = `<div class="card">${prog(ti+1)}<h2>Завдання ${ti+1}: як воно пройшло?</h2>
+   ${t.ask && !gaveUp ? `<p>Яку дату ви знайшли?</p><input type="text" id="ans" placeholder="дд.мм.рррр">` : ''}
+   <p style="margin-top:16px"><b>Наскільки легким було це завдання?</b></p>
+   <div class="scale" id="seq">${[1,2,3,4,5,6,7].map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>
+   <div class="ends"><span>1 — дуже складно</span><span>7 — дуже легко</span></div>
+   <div style="margin-top:20px"><button id="next" disabled>Далі</button></div></div>`;
+  document.querySelectorAll('#seq button').forEach(b => b.onclick = () => {
+    rec.seq = +b.dataset.v; document.querySelectorAll('#seq button').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('next').disabled = false; });
+  document.getElementById('next').onclick = () => {
+    if (t.ask && !gaveUp) { rec.answer = document.getElementById('ans').value.trim(); rec.ok = /15[.\/\- ]0?5[.\/\- ](20)?27/.test(rec.answer) ? 1 : 0; }
+    ti++; ti < TASKS.length ? taskIntro() : sus();
+  };
+}
+document.getElementById('doneBtn').onclick = () => finishTask(false);
+document.getElementById('giveUp').onclick = () => finishTask(true);
+
+function sus(){
+  app.innerHTML = `<div class="card">${prog(4)}<h2>Анкета: ваше враження від застосунку</h2>
+  <p class="muted small">Оцініть кожне твердження: 1 — категорично не згоден(-на), 5 — повністю згоден(-на). Немає правильних відповідей.</p>
+  ${SUS.map((q,i)=>`<div class="q"><div>${i+1}. ${q}</div><div class="scale" data-q="${i}">${[1,2,3,4,5].map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
+  <div class="q"><div>Що було незрозуміло або незручно? (необов’язково)</div><textarea id="cm"></textarea></div>
+  <button id="fin" disabled>Завершити</button></div>`;
+  document.querySelectorAll('.scale[data-q]').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => {
+    R.sus[+row.dataset.q] = +b.dataset.v; row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('fin').disabled = R.sus.some(v => v == null); }));
+  document.getElementById('fin').onclick = () => { R.comment = document.getElementById('cm').value.trim(); result(); };
+  window.scrollTo(0,0);
+}
+
+function result(){
+  const L = R.tasks.map(t => `${t.id}: ${t.time} с · ${t.ok ? 'виконано' : (t.gaveUp ? 'не вийшло' : 'не виконано')} · легкість ${t.seq}/7${t.answer ? ' · відповідь «' + t.answer + '»' : ''}`);
+  const text = `PetPulse тест · вік ${R.age || '—'} · ${R.who || '—'}\n${L.join('\n')}\nSUS: ${R.sus.join(' ')}\nКоментар: ${R.comment || '—'}\n#PP6|${R.age}|${R.tasks.map(t=>[t.id,t.time,t.ok,t.seq].join(':')).join('|')}|${R.sus.join(',')}`;
+  app.innerHTML = `<div class="card"><h1>Дякую! 💚</h1><p>Скопіюйте цей текст і надішліть його Анні (у Telegram або іншому месенджері):</p>
+  <pre id="out"></pre><div class="row"><button id="copy">Скопіювати текст</button><span id="copied" class="ok small"></span></div></div>`;
+  document.getElementById('out').textContent = text;
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); document.getElementById('copied').textContent = 'Скопійовано ✓'; }
+    catch(e){ const r = document.createRange(); r.selectNodeContents(document.getElementById('out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById('copied').textContent = 'Текст виділено — натисніть Ctrl+C'; }
+  };
+  window.scrollTo(0,0);
+}
+intro();
+</script>
+</body>
+</html>
